@@ -1,2 +1,2 @@
 # Pawgame
-this is the gaming website
+This is the gaming website and you can play here.
