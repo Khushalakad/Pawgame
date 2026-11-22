@@ -1,0 +1,74 @@
+'use client';
+
+import React from 'react';
+import { useSlotGame } from '@/context/SlotGameContext';
+import { formatCoins } from '@/lib/slotMath';
+
+export default function HistoryModal() {
+  const { activeModal, setActiveModal, spinHistory } = useSlotGame();
+  if (activeModal !== 'history') return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-4 overflow-y-auto">
+      <div className="relative w-full max-w-3xl rounded-3xl border border-white/20 bg-slate-950 p-5 sm:p-7 shadow-2xl my-auto max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
+          <div>
+            <h3 className="text-xl sm:text-2xl font-black text-white">
+              Permanent Spin History & Audit Log
+            </h3>
+            <p className="text-xs text-slate-400">Auditable RNG Stops & Outcome Verification &bull; Spec Section 4</p>
+          </div>
+          <button
+            onClick={() => setActiveModal(null)}
+            className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 flex items-center justify-center font-bold"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="overflow-x-auto rounded-xl border border-white/10 bg-slate-900/60 max-h-96 overflow-y-auto mb-4">
+          <table className="w-full text-left text-xs font-mono">
+            <thead>
+              <tr className="border-b border-white/10 uppercase text-slate-400 bg-white/5 sticky top-0">
+                <th className="py-2.5 px-3">Spin ID</th>
+                <th className="py-2.5 px-3">Time</th>
+                <th className="py-2.5 px-3">Bet</th>
+                <th className="py-2.5 px-3">RNG Stops [0..31]</th>
+                <th className="py-2.5 px-3">Line</th>
+                <th className="py-2.5 px-3">Mult</th>
+                <th className="py-2.5 px-3">Win</th>
+                <th className="py-2.5 px-3">Balance After</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {spinHistory.map((spin, idx) => (
+                <tr key={idx} className="hover:bg-white/[0.04]">
+                  <td className="py-2 px-3 text-cyan-300 font-bold">{spin.spinId}</td>
+                  <td className="py-2 px-3 text-slate-400 text-[11px]">{spin.timestamp}</td>
+                  <td className="py-2 px-3 text-white">{formatCoins(spin.bet)}</td>
+                  <td className="py-2 px-3 text-slate-300">[{spin.stops?.join(', ')}]</td>
+                  <td className="py-2 px-3 font-sans text-sm flex items-center gap-1">
+                    {spin.line?.map((s, i) => (
+                      <span key={i} className="inline-block px-1 py-0.5 rounded bg-slate-950/80 border border-white/10 text-xs">
+                        {s}
+                      </span>
+                    ))}
+                  </td>
+                  <td className="py-2 px-3 text-amber-400 font-bold">{spin.multiplier}×</td>
+                  <td className={`py-2 px-3 font-bold ${spin.win > 0 ? 'text-emerald-400' : 'text-slate-500'}`}>
+                    {spin.win > 0 ? `+${formatCoins(spin.win)}` : '0'}
+                  </td>
+                  <td className="py-2 px-3 text-slate-200">{formatCoins(spin.balance)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <p className="text-[11px] text-slate-500 leading-relaxed font-mono">
+          * Each spin record is permanently saved with stop indices so external gaming auditors can mathematically re-verify every payout independently.
+        </p>
+      </div>
+    </div>
+  );
+}

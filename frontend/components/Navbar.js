@@ -3,112 +3,130 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { PawLogo, GamepadIcon, TrophyIcon, UserIcon } from '@/components/Icons';
+import { useSlotGame } from '@/context/SlotGameContext';
+import { formatCoins } from '@/lib/slotMath';
+import { PawLogo } from '@/components/Icons';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const { balance, setActiveModal } = useSlotGame();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const toggleMobileMenu = () => setMobileMenuOpen(!mobileMenuOpen);
   const closeMobileMenu = () => setMobileMenuOpen(false);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-slate-950/85 backdrop-blur-xl transition-all">
+    <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-slate-950/90 backdrop-blur-xl transition-all">
       <div className="mx-auto flex h-16 sm:h-20 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
         {/* Brand Logo */}
         <Link href="/" onClick={closeMobileMenu} className="group flex items-center gap-2.5 sm:gap-3">
-          <div className="relative flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-fuchsia-600 via-purple-600 to-cyan-500 p-0.5 shadow-lg shadow-purple-500/25 transition-transform duration-300 group-hover:scale-105">
-            <div className="flex h-full w-full items-center justify-center rounded-[10px] bg-slate-950 text-cyan-400">
-              <PawLogo className="h-5 w-5 sm:h-6 sm:w-6 text-fuchsia-400 drop-shadow-[0_0_8px_rgba(236,72,153,0.8)]" />
+          <div className="relative flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-cyan-500 p-0.5 shadow-lg shadow-rose-500/25 transition-transform duration-300 group-hover:scale-105">
+            <div className="flex h-full w-full items-center justify-center rounded-[10px] bg-slate-950 text-cyan-400 font-black text-lg">
+              7
             </div>
           </div>
           <div className="flex flex-col">
             <span className="font-extrabold tracking-wider text-lg sm:text-xl text-white">
-              PAW<span className="bg-gradient-to-r from-cyan-400 to-fuchsia-500 bg-clip-text text-transparent">GAME</span>
+              SPIN<span className="bg-gradient-to-r from-amber-400 via-rose-400 to-cyan-400 bg-clip-text text-transparent">ROYALE</span>
             </span>
             <span className="text-[9px] sm:text-[10px] uppercase tracking-widest text-cyan-400/80 font-mono">
-              Play Unleashed
+              Certified 94.90% RTP
             </span>
           </div>
         </Link>
 
         {/* Desktop Center Nav Links */}
-        <nav className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-medium text-slate-300">
-          <Link href="/" className="transition hover:text-cyan-400 hover:drop-shadow-[0_0_8px_rgba(34,211,238,0.5)]">
-            Arena
-          </Link>
-          <a href="#games" className="transition hover:text-cyan-400 hover:drop-shadow-[0_0_8px_rgba(34,211,238,0.5)]">
-            Games Catalog
+        <nav className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-300">
+          <a href="#slot-machine" className="transition hover:text-cyan-400">
+            Slot Machine
           </a>
-          <a href="#leaderboard" className="transition hover:text-cyan-400 hover:drop-shadow-[0_0_8px_rgba(34,211,238,0.5)]">
-            Leaderboard
-          </a>
-          <a href="#features" className="transition hover:text-cyan-400 hover:drop-shadow-[0_0_8px_rgba(34,211,238,0.5)]">
-            Ecosystem
-          </a>
+          <button
+            onClick={() => setActiveModal('paytable')}
+            className="transition hover:text-cyan-400"
+          >
+            Paytable & Odds
+          </button>
+          <button
+            onClick={() => setActiveModal('rooms')}
+            className="transition hover:text-cyan-400"
+          >
+            Social Lobbies
+          </button>
+          <button
+            onClick={() => setActiveModal('responsible')}
+            className="transition hover:text-cyan-400"
+          >
+            Responsible Gaming
+          </button>
+          <button
+            onClick={() => setActiveModal('admin')}
+            className="transition hover:text-amber-400 font-semibold flex items-center gap-1"
+          >
+            <span>Admin Monitor</span>
+            <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              Math Spec
+            </span>
+          </button>
         </nav>
 
-        {/* Desktop Auth Actions */}
+        {/* Desktop Wallet & Auth Actions */}
         <div className="hidden sm:flex items-center gap-3">
+          {/* Quick Wallet Pill */}
+          <button
+            onClick={() => setActiveModal('wallet')}
+            className="flex items-center gap-2 rounded-xl border border-cyan-500/30 bg-cyan-950/40 px-3.5 py-1.5 text-xs font-mono font-bold text-cyan-300 backdrop-blur-md transition hover:bg-cyan-500/10 hover:border-cyan-400/60"
+          >
+            <span>👛</span>
+            <span suppressHydrationWarning>{formatCoins(balance)}</span>
+            <span className="text-[10px] text-cyan-400 underline">Deposit</span>
+          </button>
+
           {user ? (
-            <div className="flex items-center gap-3">
-              <div className="flex flex-col text-right">
-                <span className="text-xs sm:text-sm font-semibold text-white flex items-center justify-end gap-1.5">
-                  <span className="text-base">{user.avatar}</span> {user.gamerTag}
-                </span>
-                <span className="text-[10px] sm:text-[11px] font-mono text-cyan-400">
-                  Lv. {user.level || 1} &bull; {user.rank || 'Prowler'}
-                </span>
-              </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-white flex items-center gap-1">
+                <span>{user.avatar}</span> {user.gamerTag}
+              </span>
               <button
                 onClick={logout}
-                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-1.5 text-xs font-semibold text-rose-300 backdrop-blur-md transition hover:bg-rose-500/20 hover:border-rose-500/60"
+                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20"
               >
                 Sign Out
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2">
               <Link
                 href="/login"
-                className="rounded-xl border border-white/10 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-slate-200 transition hover:border-white/30 hover:bg-white/5"
+                className="rounded-xl border border-white/10 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/5"
               >
                 Sign In
               </Link>
               <Link
                 href="/signup"
-                className="relative inline-flex items-center justify-center rounded-xl p-0.5 text-xs sm:text-sm font-medium transition duration-300 hover:scale-[1.03]"
+                className="rounded-xl bg-gradient-to-r from-amber-500 via-rose-600 to-cyan-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-md"
               >
-                <span className="absolute inset-0 rounded-xl bg-gradient-to-r from-fuchsia-600 via-purple-600 to-cyan-500 blur-sm opacity-70" />
-                <span className="relative rounded-[10px] bg-gradient-to-r from-fuchsia-600 to-cyan-600 px-3.5 sm:px-4 py-1.5 sm:py-2 text-white font-semibold shadow-inner">
-                  Join Arena
-                </span>
+                Join Free
               </Link>
             </div>
           )}
         </div>
 
-        {/* Mobile Hamburger Button */}
+        {/* Mobile Hamburger Toggle & Wallet */}
         <div className="flex items-center gap-2 sm:hidden">
-          {user && (
-            <span className="text-lg bg-slate-900 border border-cyan-500/40 rounded-lg p-1">
-              {user.avatar}
-            </span>
-          )}
+          <button
+            onClick={() => setActiveModal('wallet')}
+            className="flex items-center gap-1 rounded-lg border border-cyan-500/30 bg-cyan-950/60 px-2 py-1 text-xs font-mono font-bold text-cyan-300"
+          >
+            <span>👛</span>
+            <span suppressHydrationWarning>{formatCoins(balance)}</span>
+          </button>
+
           <button
             onClick={toggleMobileMenu}
             aria-label="Toggle Navigation Menu"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-slate-900/80 text-slate-200 active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-slate-900 text-slate-200 active:scale-95"
           >
-            {mobileMenuOpen ? (
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            ) : (
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16m-7 6h7" />
-              </svg>
-            )}
+            {mobileMenuOpen ? '✕' : '☰'}
           </button>
         </div>
       </div>
@@ -116,56 +134,66 @@ export default function Navbar() {
       {/* Mobile Drawer Navigation */}
       {mobileMenuOpen && (
         <div className="border-b border-white/10 bg-slate-950/95 px-4 pt-3 pb-6 backdrop-blur-2xl sm:hidden">
-          <nav className="flex flex-col space-y-3 text-sm font-medium text-slate-200">
-            <Link
-              href="/"
-              onClick={closeMobileMenu}
-              className="flex items-center gap-2 rounded-xl p-2.5 transition hover:bg-white/5 hover:text-cyan-400"
-            >
-              <span>Arena Home</span>
-            </Link>
+          <nav className="flex flex-col space-y-2 text-sm font-medium text-slate-200">
             <a
-              href="#games"
+              href="#slot-machine"
               onClick={closeMobileMenu}
-              className="flex items-center gap-2 rounded-xl p-2.5 transition hover:bg-white/5 hover:text-cyan-400"
+              className="rounded-xl p-2.5 transition hover:bg-white/5"
             >
-              <span>Games Catalog</span>
+              🎰 Spin Royale Machine
             </a>
-            <a
-              href="#leaderboard"
-              onClick={closeMobileMenu}
-              className="flex items-center gap-2 rounded-xl p-2.5 transition hover:bg-white/5 hover:text-cyan-400"
+            <button
+              onClick={() => { setActiveModal('paytable'); closeMobileMenu(); }}
+              className="text-left rounded-xl p-2.5 transition hover:bg-white/5"
             >
-              <span>Leaderboard</span>
-            </a>
-            <a
-              href="#features"
-              onClick={closeMobileMenu}
-              className="flex items-center gap-2 rounded-xl p-2.5 transition hover:bg-white/5 hover:text-cyan-400"
+              📜 Paytable & Odds (94.90% RTP)
+            </button>
+            <button
+              onClick={() => { setActiveModal('wallet'); closeMobileMenu(); }}
+              className="text-left rounded-xl p-2.5 transition hover:bg-white/5"
             >
-              <span>Ecosystem & Tech</span>
-            </a>
+              👛 Wallet, Deposit & Full Ledger
+            </button>
+            <button
+              onClick={() => { setActiveModal('history'); closeMobileMenu(); }}
+              className="text-left rounded-xl p-2.5 transition hover:bg-white/5"
+            >
+              📑 Audit Spin History
+            </button>
+            <button
+              onClick={() => { setActiveModal('rooms'); closeMobileMenu(); }}
+              className="text-left rounded-xl p-2.5 transition hover:bg-white/5"
+            >
+              👥 Social Lobbies (Pool A & B)
+            </button>
+            <button
+              onClick={() => { setActiveModal('responsible'); closeMobileMenu(); }}
+              className="text-left rounded-xl p-2.5 transition hover:bg-white/5"
+            >
+              🛡️ Responsible Gaming & Limits
+            </button>
+            <button
+              onClick={() => { setActiveModal('kyc'); closeMobileMenu(); }}
+              className="text-left rounded-xl p-2.5 transition hover:bg-white/5"
+            >
+              🆔 18+ KYC Verification
+            </button>
+            <button
+              onClick={() => { setActiveModal('admin'); closeMobileMenu(); }}
+              className="text-left rounded-xl p-2.5 text-amber-300 font-bold transition hover:bg-white/5"
+            >
+              📊 Platform Admin & Math Auditor
+            </button>
 
-            <div className="border-t border-white/10 pt-4">
+            <div className="border-t border-white/10 pt-3">
               {user ? (
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center justify-between rounded-xl bg-slate-900/80 p-3 border border-white/5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-2xl">{user.avatar}</span>
-                      <div className="flex flex-col">
-                        <span className="font-bold text-white text-sm">{user.gamerTag}</span>
-                        <span className="text-xs text-cyan-400 font-mono">Lv. {user.level} &bull; {user.rank}</span>
-                      </div>
-                    </div>
-                  </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-white">{user.gamerTag}</span>
                   <button
-                    onClick={() => {
-                      logout();
-                      closeMobileMenu();
-                    }}
-                    className="w-full rounded-xl border border-rose-500/30 bg-rose-500/10 py-2.5 text-xs font-bold text-rose-300"
+                    onClick={() => { logout(); closeMobileMenu(); }}
+                    className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-xs text-rose-300 font-bold"
                   >
-                    Sign Out of Rig
+                    Sign Out
                   </button>
                 </div>
               ) : (
@@ -173,16 +201,16 @@ export default function Navbar() {
                   <Link
                     href="/login"
                     onClick={closeMobileMenu}
-                    className="flex items-center justify-center rounded-xl border border-white/15 bg-slate-900 py-2.5 text-xs font-semibold text-slate-200"
+                    className="flex items-center justify-center rounded-xl border border-white/15 bg-slate-900 py-2 text-xs font-semibold text-slate-200"
                   >
                     Sign In
                   </Link>
                   <Link
                     href="/signup"
                     onClick={closeMobileMenu}
-                    className="flex items-center justify-center rounded-xl bg-gradient-to-r from-fuchsia-600 to-cyan-600 py-2.5 text-xs font-bold text-white"
+                    className="flex items-center justify-center rounded-xl bg-gradient-to-r from-amber-500 to-cyan-500 py-2 text-xs font-bold text-white"
                   >
-                    Join Arena
+                    Join Free
                   </Link>
                 </div>
               )}

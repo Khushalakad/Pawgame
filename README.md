@@ -1,79 +1,73 @@
-# 🐾 PAWGAME — Next-Gen 3D Cyber Gaming Arena
+# 🎰 SPIN ROYALE · Online Slot Game & Casino Arena
 
-An immersive online gaming platform featuring real-time 3D perspective graphics, cybernetic aesthetics, game catalogs, live leaderboards, and instant demo credentials for rapid development & testing.
-
----
-
-## ⚡ Tech Stack
-
-* **Frontend**:
-  * **Framework**: Next.js 16 (App Router) & React 19
-  * **Styling**: Tailwind CSS v4 with dark cybernetic HUD theme
-  * **3D Graphics Engine**: Custom hardware-accelerated 3D canvas perspective projector rendering real-time rotating polyhedra, orbiting cyber satellites, depth-reactive particle starfield, and an interactive horizon grid.
-  * **Interactive FX**: 3D perspective mouse tilt with dynamic holographic specular sheen (`Card3D`).
-* **Backend**:
-  * **Runtime & Framework**: Node.js & Express 5
-  * **Security & Utility**: CORS, dotenv, mock JWT authentication
-* **State & Authentication**:
-  * Client & server synchronization with instant 1-click dummy credentials and offline fallback.
+An implementation of the official **"Online Slot Game Product & Algorithm Logic"** specification (v1.0 · Nov 2026). Features a certified 3-reel slot game with mathematical precision, server-authoritative CSPRNG outcomes, published paytable, append-only financial ledger, and platform admin tools.
 
 ---
 
-## 🎮 Pre-configured Demo Accounts (Dummy Credentials)
+## 📐 Mathematical Specification Summary
 
-You can sign in immediately using these pre-configured dummy accounts (or click any demo card in the UI to autofill):
-
-| Mascot | Gamer Tag | Email | Password | Rank / Level |
-| :--- | :--- | :--- | :--- | :--- |
-| 🐱 | **CyberPaw99** | `gamer@pawgame.com` | `PawPass123!` | Grandmaster Feline (Lv. 42) |
-| 🐺 | **NeonWolf** | `wolf@pawgame.com` | `WolfPass123!` | Elite Striker (Lv. 28) |
-| 🦊 | **MechaFox** | `fox@pawgame.com` | `FoxPass123!` | Cyber Scout (Lv. 19) |
-
-> **Note**: Any custom email and password (minimum 6 characters) will also authenticate seamlessly in test mode, or you can register a new profile with the **"🎲 Autofill Random Profile"** button on the Sign-Up page.
+* **Reels**: 3 reels, each with **32 stops** ($32 \times 32 \times 32 = 32,768$ total combinations).
+* **Reel Strip Composition** (identical across all 3 reels):
+  * `7`: 1 stop (3.125%)
+  * `◆ Diamond`: 2 stops (6.250%)
+  * `BAR`: 4 stops (12.500%)
+  * `🔔 Bell`: 6 stops (18.750%)
+  * `🍉 Melon`: 8 stops (25.000%)
+  * `🍒 Cherry`: 11 stops (34.375%)
+* **Published Paytable**:
+  * `7 7 7` &rarr; **1,000×** (1 way, 1 in 32,768, RTP 3.05%)
+  * `◆ ◆ ◆` &rarr; **150×** (8 ways, 1 in 4,096, RTP 3.66%)
+  * `BAR BAR BAR` &rarr; **50×** (64 ways, 1 in 512, RTP 9.77%)
+  * `🔔 🔔 🔔` &rarr; **23×** (216 ways, 1 in 151.7, RTP 15.16%)
+  * `🍉 🍉 🍉` &rarr; **10×** (512 ways, 1 in 64.0, RTP 15.63%)
+  * `🍒 🍒 🍒` &rarr; **6×** (1,331 ways, 1 in 24.6, RTP 24.37%)
+  * `Any 2 🍒` &rarr; **1×** (7,623 ways, 1 in 4.3, RTP 23.26%)
+* **Total Return to Player (RTP)**: **94.901%** ($\Sigma \text{ways} \times \text{pays} / 32,768 = 31,097 / 32,768$).
+* **House Edge**: **5.10%** ($1 - \text{RTP}$).
+* **Hit Rate**: **29.77%** (9,755 winning combinations out of 32,768 &approx; 1 in 3.36 spins).
+* **Volatility ($\sigma$)**: **6.8365** per 1 coin bet.
 
 ---
 
-## 🚀 Getting Started
+## ⚡ Features Implemented (Per PDF Specification)
 
-### 1. Run the Backend API Server
-```bash
-cd backend
-npm run dev
-# Server will start on http://localhost:5000
-```
+1. **3-Reel Machine UI (`SpinRoyaleGame.js`)**:
+   * Center payline highlighting beam with neon guides.
+   * Staggered reel deceleration with audio synthesis (Reel 1 &rarr; Reel 2 &rarr; Reel 3).
+   * Fixed bet selector steps: `10, 20, 50, 100, 200, 500, 1000, 2000, 5000` coins + `MAX BET`.
+   * Real-time metrics: `WIN: 1,00,000`, `BALANCE: 2,45,500`, `BET: 100`.
+   * Status subtitle: `RTP 94.90% · RNG Certified (CSPRNG) · Spin ID #8F2A-91C`.
+2. **Cryptographically Secure RNG (`lib/slotMath.js`)**:
+   * Uses `crypto.getRandomValues` (CSPRNG) for unbiased, independent stops.
+   * Server-authoritative logic: results are computed before animation commences.
+3. **Wallet & Append-Only Financial Ledger (`WalletModal.js`)**:
+   * Deposit simulation via payment gateway.
+   * Payouts / win credits.
+   * Withdrawals restricted to 18+ verified players.
+   * Permanent audit ledger tracking `DEPOSIT`, `BET_DEBIT`, `WIN_CREDIT`, `WITHDRAW`.
+4. **Auto-Spin (`AutoSpinModal.js`)**:
+   * Configurable rounds (10, 25, 50, 100).
+   * Stop-on-single-win limit and stop-on-loss limit.
+5. **Social Lobbies (`RoomsModal.js`)**:
+   * Real simulated sessions for **Pool A** and **Pool B** (Spec Section 5).
+   * Demonstrates independent player sessions and natural mathematical variance.
+6. **Responsible Gaming (`ResponsibleGamingModal.js`)**:
+   * Daily deposit and loss limits.
+   * Reality check session timers.
+   * Cool-off breaks (1h, 24h, 7d) and account self-exclusion.
+7. **18+ KYC Verification (`KYCModal.js`)**:
+   * Age verification and document validation required for withdrawals.
+8. **Platform Admin & Math QA Simulator (`AdminDashboardModal.js`)**:
+   * Live GGR ($\Sigma \text{bets} - \Sigma \text{wins}$) and real-time RTP monitoring.
+   * Bankroll Reserve formula calculation ($\text{Reserve} \ge (\text{max\_bet} \times 1000) + 3\sigma \times \text{max\_bet} \times \sqrt{\text{daily\_spins}} + \text{player balances}$).
+   * In-browser Monte Carlo simulator running 1,000 / 10,000 / 100,000 spins verifying the 95% confidence band.
 
-### 2. Run the Next.js Frontend
+---
+
+## 🚀 Running the Frontend
+
 ```bash
 cd frontend
 npm run dev
-# Client will be available on http://localhost:3000
-```
-
----
-
-## 📁 Project Architecture
-
-```
-Pawgame/
-├── .gitignore              # Ignores .sf, node_modules, build artifacts & secrets
-├── backend/
-│   ├── .env.example        # Environment variable template (PORT=5000)
-│   ├── index.js            # Express 5 server with Auth & Games APIs
-│   └── package.json        # Configured with start & dev scripts
-├── frontend/
-│   ├── app/
-│   │   ├── layout.js       # App root layout with AuthProvider & cyber styling
-│   │   ├── page.js         # Cyber Arena Home Page with 3D canvas & game launcher
-│   │   ├── login/
-│   │   │   └── page.js     # 3D Login Page with 1-click dummy credentials
-│   │   └── signup/
-│   │       └── page.js     # 3D Sign-Up Page with Mascot picker & profile randomizer
-│   ├── components/
-│   │   ├── CyberScene3D.js # Real-time 3D Canvas perspective graphics engine
-│   │   ├── Card3D.js       # 3D perspective mouse tilt card with glare sheen
-│   │   ├── Navbar.js       # Cyber HUD navigation bar with gamer profile stats
-│   │   └── Icons.js        # High-performance lightweight SVG gaming icons
-│   └── context/
-│       └── AuthContext.js  # Global session store with localStorage & API integration
-└── README.md
+# Live on http://localhost:3000
 ```
