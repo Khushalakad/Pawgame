@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import { useSlotGame } from '@/context/SlotGameContext';
 import {
   STRIP,
@@ -36,12 +37,17 @@ export default function SpinRoyaleGame() {
     allowedBets
   } = useSlotGame();
 
+  const { user } = useAuth();
+
   // Internal visual reel positions (center payline stop indices [0..31])
   const [currentPos, setCurrentPos] = useState([14, 17, 10]);
   const [cellHeight, setCellHeight] = useState(88);
   const [reelSpinning, setReelSpinning] = useState([false, false, false]);
   const [hitReels, setHitReels] = useState([false, false, false]);
-  const [statusMessage, setStatusMessage] = useState('Press SPIN or Spacebar to Play');
+  const [customStatus, setCustomStatus] = useState(null);
+  const statusMessage =
+    customStatus ||
+    (user ? 'Press SPIN or Spacebar to Play' : '👀 Guest Mode — Explore paytables & stats, or Sign In to Spin!');
   const [statusIsWin, setStatusIsWin] = useState(false);
   const [displayedWin, setDisplayedWin] = useState(0);
 
@@ -184,13 +190,18 @@ export default function SpinRoyaleGame() {
    * Main Interactive Spin Handler
    */
   const handleSpin = useCallback(async () => {
+    if (!user) {
+      setActiveModal('auth_prompt');
+      return;
+    }
+
     if (isSpinning) return;
 
     // Reset previous win visuals
     setHitReels([false, false, false]);
     setStatusIsWin(false);
     setShowLionRoar(false);
-    setStatusMessage('Spinning…');
+    setCustomStatus('Spinning…');
     setDisplayedWin(0);
 
     const spinContext = startSpin();
@@ -211,7 +222,7 @@ export default function SpinRoyaleGame() {
     // Handle Win Celebrations & Hit Marking
     if (result.isWin && result.win > 0) {
       setStatusIsWin(true);
-      setStatusMessage(
+      setCustomStatus(
         result.type === 'THREE_OF_A_KIND'
           ? `${result.winPattern} · +${formatCoins(result.win)} Coins!`
           : `${result.winPattern} · +${formatCoins(result.win)} Coins`
@@ -244,17 +255,21 @@ export default function SpinRoyaleGame() {
     } else {
       setStatusIsWin(false);
       setShowLionRoar(false);
-      setStatusMessage('No win this time. Try again!');
+      setCustomStatus('No win this time. Try again!');
     }
 
     return { result, finalBal };
-  }, [isSpinning, startSpin, animateReelsToStops, completeSpin]);
+  }, [user, isSpinning, startSpin, animateReelsToStops, completeSpin, setActiveModal]);
 
   // Spacebar keyboard listener to trigger spin
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.code === 'Space' && e.target === document.body) {
         e.preventDefault();
+        if (!user) {
+          setActiveModal('auth_prompt');
+          return;
+        }
         if (!isSpinning && !autoSpin.active) {
           handleSpin();
         }
@@ -262,7 +277,7 @@ export default function SpinRoyaleGame() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSpinning, autoSpin, handleSpin]);
+  }, [user, isSpinning, autoSpin, handleSpin, setActiveModal]);
 
   // Auto-spin engine loop
   useEffect(() => {
@@ -465,7 +480,14 @@ export default function SpinRoyaleGame() {
             {formatCoins(balance)}
           </div>
           <div className="text-[10px] font-mono text-cyan-400 mt-0.5">
-            {balance < bet ? (
+            {!user ? (
+              <button
+                onClick={() => setActiveModal('auth_prompt')}
+                className="underline hover:text-cyan-200 font-bold"
+              >
+                Sign In to Activate Wallet
+              </button>
+            ) : balance < bet ? (
               <button
                 onClick={() => refillBalance(10000)}
                 className="underline hover:text-cyan-200 font-bold"
@@ -521,30 +543,40 @@ export default function SpinRoyaleGame() {
           </button>
         </div>
 
-        {/* Center SPIN Button (Prominent Arcade Tactile Action) */}
+        {/* Center SPIN Button (Prominent Arcade Tactile Action or Sign In Trigger) */}
         <div className="w-full sm:w-auto flex-1 max-w-xs flex justify-center">
-          <button
-            onClick={handleSpin}
-            disabled={isSpinning || autoSpin.active || balance < bet}
-            className={`w-full py-3.5 sm:py-4 px-6 rounded-2xl font-black text-base sm:text-lg tracking-widest uppercase transition-all duration-150 flex items-center justify-center gap-2 ${
-              isSpinning
-                ? 'bg-slate-800 text-slate-400 border border-white/10 cursor-not-allowed'
-                : balance < bet
-                ? 'bg-rose-900/60 border border-rose-500/40 text-rose-300 cursor-not-allowed'
-                : 'btn-3d-spin bg-gradient-to-r from-amber-500 via-rose-600 to-cyan-500 hover:from-amber-400 hover:via-rose-500 hover:to-cyan-400 text-white cursor-pointer'
-            }`}
-          >
-            {isSpinning ? (
-              <span className="flex items-center gap-2">
-                <span className="h-4 w-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                SPINNING…
-              </span>
-            ) : balance < bet ? (
-              'INSUFFICIENT COINS'
-            ) : (
-              <span>SPIN</span>
-            )}
-          </button>
+          {!user ? (
+            <button
+              onClick={() => setActiveModal('auth_prompt')}
+              className="btn-3d-spin w-full py-3.5 sm:py-4 px-6 rounded-2xl font-black text-sm sm:text-base tracking-widest uppercase transition-all duration-150 flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 via-rose-600 to-cyan-500 hover:from-amber-400 hover:via-rose-500 hover:to-cyan-400 text-white cursor-pointer shadow-lg shadow-rose-600/30"
+            >
+              <span>🔒</span>
+              <span>SIGN IN TO PLAY</span>
+            </button>
+          ) : (
+            <button
+              onClick={handleSpin}
+              disabled={isSpinning || autoSpin.active || balance < bet}
+              className={`w-full py-3.5 sm:py-4 px-6 rounded-2xl font-black text-base sm:text-lg tracking-widest uppercase transition-all duration-150 flex items-center justify-center gap-2 ${
+                isSpinning
+                  ? 'bg-slate-800 text-slate-400 border border-white/10 cursor-not-allowed'
+                  : balance < bet
+                  ? 'bg-rose-900/60 border border-rose-500/40 text-rose-300 cursor-not-allowed'
+                  : 'btn-3d-spin bg-gradient-to-r from-amber-500 via-rose-600 to-cyan-500 hover:from-amber-400 hover:via-rose-500 hover:to-cyan-400 text-white cursor-pointer'
+              }`}
+            >
+              {isSpinning ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-4 w-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                  SPINNING…
+                </span>
+              ) : balance < bet ? (
+                'INSUFFICIENT COINS'
+              ) : (
+                <span>SPIN</span>
+              )}
+            </button>
+          )}
         </div>
 
         {/* Auto Spin Trigger */}
@@ -558,8 +590,14 @@ export default function SpinRoyaleGame() {
             </button>
           ) : (
             <button
-              onClick={() => setActiveModal('auto')}
-              disabled={isSpinning || balance < bet}
+              onClick={() => {
+                if (!user) {
+                  setActiveModal('auth_prompt');
+                  return;
+                }
+                setActiveModal('auto');
+              }}
+              disabled={isSpinning || (user && balance < bet)}
               className="w-full sm:w-auto px-4 py-2.5 rounded-xl font-mono text-xs font-bold border border-cyan-500/30 bg-cyan-950/40 text-cyan-300 hover:bg-cyan-500/10 disabled:opacity-30 transition"
             >
               AUTO SPINS

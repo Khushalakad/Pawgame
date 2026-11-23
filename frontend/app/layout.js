@@ -5,6 +5,8 @@ import { SlotGameProvider } from "@/context/SlotGameContext";
 import Navbar from "@/components/Navbar";
 import AutoSpinModal from "@/components/slot/AutoSpinModal";
 import KYCModal from "@/components/slot/KYCModal";
+import PaytableModal from "@/components/slot/PaytableModal";
+import SignInPromptModal from "@/components/slot/SignInPromptModal";
 
 export const metadata = {
   title: "SPIN ROYALE · 3-Reel Slot Game Tester",
@@ -29,9 +31,11 @@ export default function RootLayout({ children }) {
               {children}
             </main>
 
-            {/* Essential Modals: AutoSpin Settings & 18+ KYC Compliance */}
+            {/* Essential Modals: AutoSpin Settings, Paytable, 18+ KYC & Sign-In Prompt */}
             <AutoSpinModal />
             <KYCModal />
+            <PaytableModal />
+            <SignInPromptModal />
           </SlotGameProvider>
         </AuthProvider>
       </body>

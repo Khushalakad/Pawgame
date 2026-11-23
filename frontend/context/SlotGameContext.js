@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import {
   STRIP,
   ALLOWED_BETS,
@@ -15,6 +16,9 @@ import { slotAudio } from '@/lib/slotAudio';
 const SlotGameContext = createContext(null);
 
 export function SlotGameProvider({ children }) {
+  const auth = useAuth();
+  const user = auth?.user;
+
   // 1. Certified Game Version Engine
   const [gameVersion, setGameVersion] = useState(DEFAULT_GAME_VERSION);
 
@@ -159,6 +163,11 @@ export function SlotGameProvider({ children }) {
    * Returns the server result object for animation synchronization.
    */
   const startSpin = useCallback(() => {
+    if (!user) {
+      setActiveModal('auth_prompt');
+      return null;
+    }
+
     if (isSpinning) return null;
 
     if (limits.selfExcluded) {
@@ -200,7 +209,7 @@ export function SlotGameProvider({ children }) {
     };
 
     return { result, debitTx, balAfterBet };
-  }, [balance, bet, isSpinning, limits, gameVersion, refillBalance]);
+  }, [user, balance, bet, isSpinning, limits, gameVersion, refillBalance]);
 
   /**
    * 2. Complete Spin: Called when reel animation finishes.
