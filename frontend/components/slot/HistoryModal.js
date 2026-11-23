@@ -3,6 +3,7 @@
 import React from 'react';
 import { useSlotGame } from '@/context/SlotGameContext';
 import { formatCoins } from '@/lib/slotMath';
+import SymbolIcon from './SymbolIcon';
 
 export default function HistoryModal() {
   const { activeModal, setActiveModal, spinHistory } = useSlotGame();
@@ -33,8 +34,8 @@ export default function HistoryModal() {
                 <th className="py-2.5 px-3">Spin ID</th>
                 <th className="py-2.5 px-3">Time</th>
                 <th className="py-2.5 px-3">Bet</th>
-                <th className="py-2.5 px-3">RNG Stops [0..31]</th>
-                <th className="py-2.5 px-3">Line</th>
+                <th className="py-2.5 px-3">RNG Stops</th>
+                <th className="py-2.5 px-3">Result</th>
                 <th className="py-2.5 px-3">Mult</th>
                 <th className="py-2.5 px-3">Win</th>
                 <th className="py-2.5 px-3">Balance After</th>
@@ -47,12 +48,14 @@ export default function HistoryModal() {
                   <td className="py-2 px-3 text-slate-400 text-[11px]">{spin.timestamp}</td>
                   <td className="py-2 px-3 text-white">{formatCoins(spin.bet)}</td>
                   <td className="py-2 px-3 text-slate-300">[{spin.stops?.join(', ')}]</td>
-                  <td className="py-2 px-3 font-sans text-sm flex items-center gap-1">
-                    {spin.line?.map((s, i) => (
-                      <span key={i} className="inline-block px-1 py-0.5 rounded bg-slate-950/80 border border-white/10 text-xs">
-                        {s}
-                      </span>
-                    ))}
+                  <td className="py-2 px-3">
+                    <div className="flex items-center gap-1">
+                      {spin.line?.map((s, i) => (
+                        <div key={i} className="w-5 h-5 flex items-center justify-center p-0.5 rounded bg-slate-950 border border-white/15">
+                          <SymbolIcon symbol={s} />
+                        </div>
+                      ))}
+                    </div>
                   </td>
                   <td className="py-2 px-3 text-amber-400 font-bold">{spin.multiplier}×</td>
                   <td className={`py-2 px-3 font-bold ${spin.win > 0 ? 'text-emerald-400' : 'text-slate-500'}`}>

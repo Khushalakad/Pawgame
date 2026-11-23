@@ -26,3 +26,125 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #06b6d4;
 }
+
+/* 3D Depth Pounce when the Royal Lion leaps from 3D space onto the card */
+@keyframes lionPounce {
+  0% {
+    transform: perspective(800px) translate3d(0, 180px, -280px) scale(0.3) rotateX(-20deg);
+    opacity: 0;
+  }
+  40% {
+    transform: perspective(800px) translate3d(0, -40px, 80px) scale(1.22) rotateX(10deg);
+    opacity: 1;
+  }
+  68% {
+    transform: perspective(800px) translate3d(0, 12px, 20px) scale(0.96) rotateX(-4deg);
+  }
+  86% {
+    transform: perspective(800px) translate3d(0, -4px, 10px) scale(1.04) rotateX(2deg);
+  }
+  100% {
+    transform: perspective(800px) translate3d(0, 0, 0) scale(1) rotateX(0deg);
+    opacity: 1;
+  }
+}
+
+.animate-lion-pounce {
+  animation: lionPounce 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Lion Roar Head Sway & Breathing */
+@keyframes lionRoar {
+  0% {
+    transform: scale(1) rotate(0deg);
+    filter: drop-shadow(0 0 25px rgba(245, 158, 11, 0.7));
+  }
+  35% {
+    transform: scale(1.1) translateY(-6px) rotate(-1deg);
+    filter: drop-shadow(0 0 50px rgba(245, 158, 11, 1));
+  }
+  70% {
+    transform: scale(1.06) translateY(-3px) rotate(1deg);
+    filter: drop-shadow(0 0 40px rgba(239, 68, 68, 0.85));
+  }
+  100% {
+    transform: scale(1) translateY(0) rotate(0deg);
+    filter: drop-shadow(0 0 25px rgba(245, 158, 11, 0.7));
+  }
+}
+
+.animate-lion-roar {
+  animation: lionRoar 0.9s ease-in-out infinite alternate;
+}
+
+/* Card Shake when the Lion jumps & stomps on the card */
+@keyframes cardShake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  15% { transform: translate(-6px, 7px) rotate(-0.6deg); }
+  30% { transform: translate(6px, -6px) rotate(0.6deg); }
+  45% { transform: translate(-5px, 5px) rotate(-0.4deg); }
+  60% { transform: translate(5px, -4px) rotate(0.4deg); }
+  75% { transform: translate(-3px, 2px) rotate(-0.2deg); }
+  90% { transform: translate(2px, -1px) rotate(0.1deg); }
+}
+
+.animate-card-shake {
+  animation: cardShake 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* 3D Tumbling & Rotating Gold Coins on Win */
+@keyframes floatCoin3D {
+  0% {
+    transform: perspective(600px) translate3d(0, 10px, 0) rotateY(0deg) rotateX(0deg) scale(0.5);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+    transform: perspective(600px) translate3d(-15px, -30px, 40px) rotateY(180deg) rotateX(45deg) scale(1.2);
+  }
+  60% {
+    opacity: 1;
+    transform: perspective(600px) translate3d(15px, -90px, 80px) rotateY(360deg) rotateX(90deg) scale(1.25);
+  }
+  85% {
+    opacity: 0.85;
+    transform: perspective(600px) translate3d(-10px, -140px, 50px) rotateY(540deg) rotateX(135deg) scale(1);
+  }
+  100% {
+    transform: perspective(600px) translate3d(0, -180px, 0) rotateY(720deg) rotateX(180deg) scale(0.7);
+    opacity: 0;
+  }
+}
+
+.animate-float-coin {
+  animation: floatCoin3D 1.8s ease-out infinite;
+}
+
+/* 3D Arcade Push Button Tactile Depth */
+.btn-3d-spin {
+  box-shadow: 0 8px 0 #9f1239, 0 16px 25px rgba(244, 63, 94, 0.4);
+  transform: translateY(0);
+  transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.btn-3d-spin:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 0 #9f1239, 0 20px 30px rgba(244, 63, 94, 0.5);
+}
+.btn-3d-spin:active:not(:disabled) {
+  transform: translateY(6px);
+  box-shadow: 0 2px 0 #9f1239, 0 6px 12px rgba(244, 63, 94, 0.3);
+}
+
+/* 3D Cylindrical Drum Reel Curvature Shadow */
+.reel-3d-cylinder {
+  background: linear-gradient(
+    180deg,
+    rgba(2, 6, 23, 0.95) 0%,
+    rgba(2, 6, 23, 0.5) 16%,
+    rgba(2, 6, 23, 0.05) 35%,
+    rgba(2, 6, 23, 0) 50%,
+    rgba(2, 6, 23, 0.05) 65%,
+    rgba(2, 6, 23, 0.5) 84%,
+    rgba(2, 6, 23, 0.95) 100%
+  );
+}

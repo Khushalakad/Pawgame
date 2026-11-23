@@ -63,16 +63,17 @@ export default function CyberScene3D({ variant = 'hero', className = '' }) {
       [7, 6], [6, 10], [10, 2], [2, 11], [11, 4]
     ];
 
-    // Responsive satellite cubes
-    const satellites = Array.from({ length: 5 }).map((_, i) => ({
-      orbitRadiusBase: 140 + i * 35,
-      orbitSpeed: 0.008 * (i % 2 === 0 ? 1 : -1) * (1 + i * 0.1),
-      angle: (i * Math.PI * 2) / 5,
-      yOffset: Math.sin(i) * 60,
-      size: 10 + (i % 3) * 4,
+    // Responsive satellite 3D cubes and diamonds
+    const satellites = Array.from({ length: 6 }).map((_, i) => ({
+      orbitRadiusBase: 150 + i * 35,
+      orbitSpeed: 0.007 * (i % 2 === 0 ? 1 : -1) * (1 + i * 0.1),
+      angle: (i * Math.PI * 2) / 6,
+      yOffset: Math.sin(i) * 65,
+      size: 11 + (i % 3) * 4,
       rotX: Math.random() * Math.PI,
       rotY: Math.random() * Math.PI,
-      color: i % 2 === 0 ? '#38bdf8' : '#ec4899'
+      color: i % 3 === 0 ? '#f59e0b' : i % 3 === 1 ? '#38bdf8' : '#ec4899',
+      isDiamond: i % 2 === 1
     }));
 
     // Particles with responsive density
@@ -260,28 +261,46 @@ export default function CyberScene3D({ variant = 'hero', className = '' }) {
         const satY = sat.yOffset + Math.sin(sat.angle * 2) * 15 + centerYOffset;
 
         const s = mobile ? sat.size * 0.75 : sat.size;
-        const cubeRaw = [
-          [-s, -s, -s], [s, -s, -s], [s, s, -s], [-s, s, -s],
-          [-s, -s, s], [s, -s, s], [s, s, s], [-s, s, s]
-        ];
+        
+        let shapeVertices;
+        let shapeEdges;
+
+        if (sat.isDiamond) {
+          // 3D Octahedron (Diamond)
+          shapeVertices = [
+            [0, -s * 1.35, 0], [0, s * 1.35, 0],
+            [-s, 0, 0], [s, 0, 0],
+            [0, 0, -s], [0, 0, s]
+          ];
+          shapeEdges = [
+            [0, 2], [0, 3], [0, 4], [0, 5],
+            [1, 2], [1, 3], [1, 4], [1, 5],
+            [2, 4], [4, 3], [3, 5], [5, 2]
+          ];
+        } else {
+          // 3D Cube
+          shapeVertices = [
+            [-s, -s, -s], [s, -s, -s], [s, s, -s], [-s, s, -s],
+            [-s, -s, s], [s, -s, s], [s, s, s], [-s, s, s]
+          ];
+          shapeEdges = [
+            [0,1],[1,2],[2,3],[3,0],
+            [4,5],[5,6],[6,7],[7,4],
+            [0,4],[1,5],[2,6],[3,7]
+          ];
+        }
 
         sat.rotX += 0.015;
         sat.rotY += 0.015;
 
-        const transformed = cubeRaw.map(([cx, cy, cz]) => {
+        const transformed = shapeVertices.map(([cx, cy, cz]) => {
           const [rx, ry, rz] = rotate3D(cx, cy, cz, sat.rotX, sat.rotY, 0);
           return project(rx + satX, ry + satY, rz + satZ);
         });
 
-        const cubeEdges = [
-          [0,1],[1,2],[2,3],[3,0],
-          [4,5],[5,6],[6,7],[7,4],
-          [0,4],[1,5],[2,6],[3,7]
-        ];
-
         ctx.strokeStyle = sat.color;
-        ctx.lineWidth = 1;
-        cubeEdges.forEach(([c1, c2]) => {
+        ctx.lineWidth = 1.2;
+        shapeEdges.forEach(([c1, c2]) => {
           const p1 = transformed[c1];
           const p2 = transformed[c2];
           if (p1 && p2) {

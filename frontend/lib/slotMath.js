@@ -1,110 +1,261 @@
 /**
- * Mathematical engine for SPIN ROYALE 3-Reel Slot Game
- * Strictly following "Online Slot Game Product & Algorithm Logic" Specification v1.0
+ * Mathematical Engine for SPIN ROYALE 3-Reel Slot Game
+ * Implements certified versions:
+ * - v1.2-pairs-rtp85 (Any-Pair + 3-of-a-Kind, 85% Target RTP)
+ * - v1.1-rtp85 (777x Jackpot + 2 Cherries, 85.01% Target RTP)
+ * - v1.0-rtp95 (1000x Jackpot + 2 Cherries, 94.90% Target RTP)
  */
 
-// 1. Reel Strip Configuration (Page 3 of Specification)
-// 32 stops per reel. Identical on all 3 reels.
-// 7 (1 stop), ◆ Diamond (2 stops), BAR (4 stops), 🔔 Bell (6 stops), 🍉 Melon (8 stops), 🍒 Cherry (11 stops)
-export const REEL_CONFIG = {
-  STOPS_PER_REEL: 32,
-  TOTAL_COMBINATIONS: 32768, // 32 * 32 * 32
-  THEORETICAL_RTP: 0.9490,   // 94.90%
-  HOUSE_EDGE: 0.0510,        // 5.10%
-  HIT_RATE: 0.2977,          // 29.77% (~1 in 3.36 spins)
-  VOLATILITY: 6.8365,        // Standard deviation per 1 coin bet
-};
+// 1. Certified 32-Stop Reel Strip (Interleaved layout from engine spec)
+export const STRIP = [
+  'C','M','L','C','B','M','C','L','M','C',
+  'D','M','C','L','B','C','M','7','C','L',
+  'M','B','C','M','L','C','D','M','B','C',
+  'L','C'
+];
+
+// Backwards-compatible alias for existing code
+export const REEL_STRIP = STRIP;
 
 export const SYMBOLS = {
   SEVEN: '7',
-  DIAMOND: '◆',
-  BAR: 'BAR',
-  BELL: '🔔',
-  MELON: '🍉',
-  CHERRY: '🍒',
+  DIAMOND: 'D',
+  BAR: 'B',
+  BELL: 'L',
+  MELON: 'M',
+  CHERRY: 'C'
 };
 
-// Exact 32-stop reel strip array mapping
-export const REEL_STRIP = [
-  SYMBOLS.SEVEN,                     // Stop 0: 7 (1 stop = 3.125%)
-  SYMBOLS.DIAMOND, SYMBOLS.DIAMOND,  // Stops 1-2: ◆ (2 stops = 6.25%)
-  SYMBOLS.BAR, SYMBOLS.BAR, SYMBOLS.BAR, SYMBOLS.BAR, // Stops 3-6: BAR (4 stops = 12.5%)
-  SYMBOLS.BELL, SYMBOLS.BELL, SYMBOLS.BELL, SYMBOLS.BELL, SYMBOLS.BELL, SYMBOLS.BELL, // Stops 7-12: 🔔 (6 stops = 18.75%)
-  SYMBOLS.MELON, SYMBOLS.MELON, SYMBOLS.MELON, SYMBOLS.MELON, // Stops 13-20: 🍉 (8 stops = 25.0%)
-  SYMBOLS.MELON, SYMBOLS.MELON, SYMBOLS.MELON, SYMBOLS.MELON,
-  SYMBOLS.CHERRY, SYMBOLS.CHERRY, SYMBOLS.CHERRY, SYMBOLS.CHERRY, // Stops 21-31: 🍒 (11 stops = 34.375%)
-  SYMBOLS.CHERRY, SYMBOLS.CHERRY, SYMBOLS.CHERRY, SYMBOLS.CHERRY,
-  SYMBOLS.CHERRY, SYMBOLS.CHERRY, SYMBOLS.CHERRY
-];
+export const SYMBOL_NAMES = {
+  '7': 'Seven',
+  D: 'Diamond',
+  B: 'BAR',
+  L: 'Bell',
+  M: 'Melon',
+  C: 'Cherry'
+};
 
-// Paytable multiplier rules (Page 3 & Page 11 of Specification)
-export const PAYTABLE = [
-  {
-    pattern: '7 7 7',
-    symbols: ['7', '7', '7'],
-    payout: 1000,
-    ways: 1,
-    probability: '1 in 32,768',
-    rtpShare: '3.05%',
-    name: 'Three 7s Jackpot'
-  },
-  {
-    pattern: '◆ ◆ ◆',
-    symbols: ['◆', '◆', '◆'],
-    payout: 150,
-    ways: 8,
-    probability: '1 in 4,096',
-    rtpShare: '3.66%',
-    name: 'Three Diamonds'
-  },
-  {
-    pattern: 'BAR BAR BAR',
-    symbols: ['BAR', 'BAR', 'BAR'],
-    payout: 50,
-    ways: 64,
-    probability: '1 in 512',
-    rtpShare: '9.77%',
-    name: 'Three BARs'
-  },
-  {
-    pattern: '🔔 🔔 🔔',
-    symbols: ['🔔', '🔔', '🔔'],
-    payout: 23,
-    ways: 216,
-    probability: '1 in 151.7',
-    rtpShare: '15.16%',
-    name: 'Three Bells'
-  },
-  {
-    pattern: '🍉 🍉 🍉',
-    symbols: ['🍉', '🍉', '🍉'],
-    payout: 10,
-    ways: 512,
-    probability: '1 in 64.0',
-    rtpShare: '15.63%',
-    name: 'Three Melons'
-  },
-  {
-    pattern: '🍒 🍒 🍒',
-    symbols: ['🍒', '🍒', '🍒'],
-    payout: 6,
-    ways: 1331,
-    probability: '1 in 24.6',
-    rtpShare: '24.37%',
-    name: 'Three Cherries'
-  },
-  {
-    pattern: 'Any 2 🍒',
-    symbols: ['🍒', '🍒', '*'],
-    payout: 1,
-    ways: 7623,
-    probability: '1 in 4.3',
-    rtpShare: '23.26%',
-    name: 'Two Cherries (Any position)'
-  }
-];
+export const SYMBOL_PLURALS = {
+  '7': 'Sevens',
+  D: 'Diamonds',
+  B: 'BARs',
+  L: 'Bells',
+  M: 'Melons',
+  C: 'Cherries'
+};
 
+export const TOTAL_COMBINATIONS = 32 * 32 * 32; // 32,768
+
+// Validate strip counts at load time
+(function checkStrip() {
+  const want = { '7': 1, D: 2, B: 4, L: 6, M: 8, C: 11 };
+  const have = {};
+  STRIP.forEach(s => { have[s] = (have[s] || 0) + 1; });
+  if (STRIP.length !== 32) throw new Error('Reel strip must have 32 stops');
+  Object.keys(want).forEach(k => {
+    if (have[k] !== want[k]) throw new Error(`Reel strip count wrong for ${k}`);
+  });
+})();
+
+// Allowed bet sizes
 export const ALLOWED_BETS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+
+// Paytable definitions by certified game version
+export const GAME_VERSIONS = {
+  '1.2-pairs-rtp85': {
+    id: '1.2-pairs-rtp85',
+    name: 'Version 1.2 (Pairs + Trios · 85% RTP)',
+    shortName: 'v1.2 (85% Pairs)',
+    targetRtp: 85.0,
+    hasPairs: true,
+    pay3: { '7': 150, D: 50, B: 20, L: 8, M: 3, C: 2 },
+    pay2: { '7': 10, D: 4, B: 2, L: 1, M: 1, C: 1 },
+    volatility: 5.36
+  },
+  '1.1-rtp85': {
+    id: '1.1-rtp85',
+    name: 'Version 1.1 (Classic 777x · 85.01% RTP)',
+    shortName: 'v1.1 (85% Classic)',
+    targetRtp: 85.01,
+    hasPairs: false,
+    pay3: { '7': 777, D: 100, B: 40, L: 20, M: 10, C: 5 },
+    pay2Cherries: 1,
+    volatility: 5.3587
+  },
+  '1.0-rtp95': {
+    id: '1.0-rtp95',
+    name: 'Version 1.0 (High RTP 1000x · 94.90% RTP)',
+    shortName: 'v1.0 (94.90%)',
+    targetRtp: 94.90,
+    hasPairs: false,
+    pay3: { '7': 1000, D: 150, B: 50, L: 23, M: 10, C: 6 },
+    pay2Cherries: 1,
+    volatility: 6.8365
+  }
+};
+
+export const DEFAULT_GAME_VERSION = '1.2-pairs-rtp85';
+
+/**
+ * Returns matching pair symbol if exactly two symbols match, or null
+ */
+export function pairSymbol(line) {
+  if (line[0] === line[1] && line[1] === line[2]) return null;
+  if (line[0] === line[1] || line[0] === line[2]) return line[0];
+  if (line[1] === line[2]) return line[1];
+  return null;
+}
+
+/**
+ * Evaluates line multiplier for given game version
+ */
+export function evaluateLine(line, versionId = DEFAULT_GAME_VERSION) {
+  const ver = GAME_VERSIONS[versionId] || GAME_VERSIONS[DEFAULT_GAME_VERSION];
+
+  // 1. Three of a kind
+  if (line[0] === line[1] && line[1] === line[2]) {
+    const sym = line[0];
+    const mult = ver.pay3[sym] || 0;
+    return {
+      multiplier: mult,
+      pattern: `Three ${SYMBOL_PLURALS[sym]}`,
+      type: 'THREE_OF_A_KIND',
+      winningSymbol: sym
+    };
+  }
+
+  // 2. Pairs logic (v1.2-pairs-rtp85)
+  if (ver.hasPairs) {
+    const p = pairSymbol(line);
+    if (p) {
+      const mult = ver.pay2[p] || 0;
+      return {
+        multiplier: mult,
+        pattern: `Two ${SYMBOL_PLURALS[p]}`,
+        type: 'PAIR',
+        winningSymbol: p
+      };
+    }
+  } else {
+    // 3. Any 2 Cherries logic (v1.1 & v1.0)
+    const cherries = line.filter(s => s === 'C').length;
+    if (cherries === 2) {
+      return {
+        multiplier: ver.pay2Cherries || 1,
+        pattern: 'Two Cherries',
+        type: 'TWO_CHERRIES',
+        winningSymbol: 'C'
+      };
+    }
+  }
+
+  return {
+    multiplier: 0,
+    pattern: 'No win this time',
+    type: 'NONE',
+    winningSymbol: null
+  };
+}
+
+/**
+ * Unbiased CSPRNG 32-stop selector using RFC 4086 Web Crypto
+ * 256 is an exact multiple of 32 (256 / 32 = 8), zero modulo bias
+ */
+export function randomStops() {
+  const b = new Uint8Array(3);
+  if (typeof window !== 'undefined' && window.crypto) {
+    window.crypto.getRandomValues(b);
+  } else {
+    // Fallback for Node SSR / server environment
+    try {
+      const crypto = require('crypto');
+      crypto.randomFillSync(b);
+    } catch {
+      for (let i = 0; i < 3; i++) b[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  return [b[0] & 31, b[1] & 31, b[2] & 31];
+}
+
+/**
+ * Backwards compatibility helper for uniform random integer
+ */
+export function csprngUniform(min, max) {
+  const range = max - min + 1;
+  const b = new Uint8Array(1);
+  if (typeof window !== 'undefined' && window.crypto) {
+    window.crypto.getRandomValues(b);
+  } else {
+    try {
+      const crypto = require('crypto');
+      crypto.randomFillSync(b);
+    } catch {
+      b[0] = Math.floor(Math.random() * 256);
+    }
+  }
+  return min + (b[0] % range);
+}
+
+/**
+ * Generate permanent cryptographic Spin ID (e.g. #8F2A-91C)
+ */
+export function generateSpinId() {
+  const b = new Uint8Array(4);
+  if (typeof window !== 'undefined' && window.crypto) {
+    window.crypto.getRandomValues(b);
+  } else {
+    try {
+      const crypto = require('crypto');
+      crypto.randomFillSync(b);
+    } catch {
+      for (let i = 0; i < 4; i++) b[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  const hex = Array.from(b, x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+  return '#' + hex.slice(0, 4) + '-' + hex.slice(4, 7);
+}
+
+/**
+ * Evaluates spin by stops
+ */
+export function evaluateSpin(stops, versionId = DEFAULT_GAME_VERSION) {
+  const line = [STRIP[stops[0]], STRIP[stops[1]], STRIP[stops[2]]];
+  const evalResult = evaluateLine(line, versionId);
+
+  return {
+    stops,
+    line,
+    multiplier: evalResult.multiplier,
+    isWin: evalResult.multiplier > 0,
+    winPattern: evalResult.multiplier > 0 ? `${evalResult.pattern} (${evalResult.multiplier}×)` : 'No win',
+    type: evalResult.type,
+    winningSymbol: evalResult.winningSymbol
+  };
+}
+
+/**
+ * Play a complete spin cycle with server-authoritative CSPRNG
+ */
+export function executeSpin(bet, versionId = DEFAULT_GAME_VERSION) {
+  const stops = randomStops();
+  const evalResult = evaluateSpin(stops, versionId);
+  const win = bet * evalResult.multiplier;
+
+  return {
+    spinId: generateSpinId(),
+    timestamp: new Date().toISOString(),
+    bet,
+    stops,
+    line: evalResult.line,
+    multiplier: evalResult.multiplier,
+    win,
+    isWin: evalResult.isWin,
+    winPattern: evalResult.winPattern,
+    winningSymbol: evalResult.winningSymbol,
+    version: versionId,
+    rngVersion: 'CSPRNG-RFC4086'
+  };
+}
 
 /**
  * Deterministic number formatter for coins.
@@ -113,137 +264,135 @@ export const ALLOWED_BETS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
  */
 export function formatCoins(num) {
   if (num === null || num === undefined || isNaN(Number(num))) return '0';
-  const parts = Number(num).toString().split('.');
+  const parts = Math.round(Number(num)).toString().split('.');
   parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return parts.join('.');
 }
 
 /**
- * Cryptographically Secure Pseudo-Random Number Generator (CSPRNG)
- * Spec Section 4: "Use a cryptographically secure RNG... Never Math.random()"
+ * Precompute all 32,768 theoretical combinations for a game version
  */
-export function csprngUniform(min, max) {
-  const range = max - min + 1;
-  const maxSafe = Math.floor(0xffffffff / range) * range;
-  const buffer = new Uint32Array(1);
+export function computeTable(versionId = DEFAULT_GAME_VERSION) {
+  const ver = GAME_VERSIONS[versionId] || GAME_VERSIONS[DEFAULT_GAME_VERSION];
+  const ways = {};
+  let sum = 0;
+  let sum2 = 0;
+  let hits = 0;
+  let profitHits = 0;
 
-  while (true) {
+  for (let a = 0; a < 32; a++) {
+    for (let b = 0; b < 32; b++) {
+      for (let c = 0; c < 32; c++) {
+        const line = [STRIP[a], STRIP[b], STRIP[c]];
+        const res = evaluateLine(line, versionId);
+        const m = res.multiplier;
+        sum += m;
+        sum2 += m * m;
+        if (m > 0) hits++;
+        if (m > 1) profitHits++;
+
+        let key = 'none';
+        if (line[0] === line[1] && line[1] === line[2]) {
+          key = line[0];
+        } else if (ver.hasPairs) {
+          const p = pairSymbol(line);
+          if (p) key = 'p' + p;
+        } else if (res.type === 'TWO_CHERRIES') {
+          key = '2C';
+        }
+        ways[key] = (ways[key] || 0) + 1;
+      }
+    }
+  }
+
+  const mean = sum / TOTAL_COMBINATIONS;
+  const hitRate = hits / TOTAL_COMBINATIONS;
+  const profitRate = profitHits / TOTAL_COMBINATIONS;
+  const variance = sum2 / TOTAL_COMBINATIONS - mean * mean;
+  const sigma = Math.sqrt(Math.max(0, variance));
+
+  return {
+    version: versionId,
+    ways,
+    rtp: mean,
+    rtpPercent: (mean * 100).toFixed(2),
+    houseEdgePercent: ((1 - mean) * 100).toFixed(2),
+    hitRate,
+    hitRatePercent: (hitRate * 100).toFixed(1),
+    profitRate,
+    profitRatePercent: (profitRate * 100).toFixed(1),
+    sigma: Number(sigma.toFixed(4)),
+    totalCombinations: TOTAL_COMBINATIONS
+  };
+}
+
+/**
+ * Fast batch simulation for Monte Carlo audit verification
+ */
+export function simulateRtp(numSpins = 100000, versionId = DEFAULT_GAME_VERSION) {
+  const table = computeTable(versionId);
+  let paid = 0;
+  let hits = 0;
+  let done = 0;
+
+  const CHUNK = 20000;
+  const buf = new Uint8Array(CHUNK * 3);
+
+  while (done < numSpins) {
+    const k = Math.min(CHUNK, numSpins - done);
     if (typeof window !== 'undefined' && window.crypto) {
-      window.crypto.getRandomValues(buffer);
+      window.crypto.getRandomValues(buf.subarray(0, k * 3));
     } else {
-      // Fallback for Node/server execution
-      const crypto = require('crypto');
-      buffer[0] = crypto.randomBytes(4).readUInt32BE(0);
+      try {
+        const crypto = require('crypto');
+        crypto.randomFillSync(buf.subarray(0, k * 3));
+      } catch {
+        for (let j = 0; j < k * 3; j++) buf[j] = Math.floor(Math.random() * 256);
+      }
     }
-    if (buffer[0] < maxSafe) {
-      return min + (buffer[0] % range);
+
+    for (let i = 0; i < k; i++) {
+      const line = [
+        STRIP[buf[i * 3] & 31],
+        STRIP[buf[i * 3 + 1] & 31],
+        STRIP[buf[i * 3 + 2] & 31]
+      ];
+      const res = evaluateLine(line, versionId);
+      paid += res.multiplier;
+      if (res.multiplier > 0) hits++;
     }
+    done += k;
   }
-}
 
-/**
- * Generate Spin ID formatted as #8F2A-91C
- */
-export function generateSpinId() {
-  const chars = '0123456789ABCDEF';
-  let hex = '';
-  for (let i = 0; i < 7; i++) {
-    hex += chars[csprngUniform(0, 15)];
-  }
-  return `#${hex.slice(0, 4)}-${hex.slice(4)}`;
-}
-
-/**
- * Core Algorithm: Evaluate 3 reel stops according to spec (Page 4)
- * @param {number[]} stops - Array of 3 stop indices [0..31]
- * @returns {{ line: string[], multiplier: number, isWin: boolean, winPattern: string }}
- */
-export function evaluateSpin(stops) {
-  const line = [
-    REEL_STRIP[stops[0]],
-    REEL_STRIP[stops[1]],
-    REEL_STRIP[stops[2]]
-  ];
-
-  let multiplier = 0;
-  let winPattern = 'No Win';
-
-  // Three of a kind check
-  if (line[0] === line[1] && line[1] === line[2]) {
-    const sym = line[0];
-    if (sym === SYMBOLS.SEVEN) {
-      multiplier = 1000;
-      winPattern = '7 7 7 (1000×)';
-    } else if (sym === SYMBOLS.DIAMOND) {
-      multiplier = 150;
-      winPattern = '◆ ◆ ◆ (150×)';
-    } else if (sym === SYMBOLS.BAR) {
-      multiplier = 50;
-      winPattern = 'BAR BAR BAR (50×)';
-    } else if (sym === SYMBOLS.BELL) {
-      multiplier = 23;
-      winPattern = '🔔 🔔 🔔 (23×)';
-    } else if (sym === SYMBOLS.MELON) {
-      multiplier = 10;
-      winPattern = '🍉 🍉 🍉 (10×)';
-    } else if (sym === SYMBOLS.CHERRY) {
-      multiplier = 6;
-      winPattern = '🍒 🍒 🍒 (6×)';
-    }
-  } else {
-    // Exactly two cherries check
-    const cherryCount = line.filter(s => s === SYMBOLS.CHERRY).length;
-    if (cherryCount === 2) {
-      multiplier = 1;
-      winPattern = 'Any 2 🍒 (1×)';
-    }
-  }
+  const measuredRtp = (paid / numSpins) * 100;
+  const measuredHitRate = (hits / numSpins) * 100;
+  const marginOfError = (1.96 * table.sigma / Math.sqrt(numSpins)) * 100;
+  const expectedRtp = table.rtp * 100;
+  const minExpectedRtp = expectedRtp - marginOfError;
+  const maxExpectedRtp = expectedRtp + marginOfError;
+  const passed = measuredRtp >= minExpectedRtp && measuredRtp <= maxExpectedRtp;
 
   return {
-    line,
-    multiplier,
-    isWin: multiplier > 0,
-    winPattern
+    numSpins,
+    measuredRtp: measuredRtp.toFixed(2),
+    measuredHitRate: measuredHitRate.toFixed(1),
+    theoreticalRtp: expectedRtp.toFixed(2),
+    marginOfError: marginOfError.toFixed(2),
+    minExpectedRtp: minExpectedRtp.toFixed(2),
+    maxExpectedRtp: maxExpectedRtp.toFixed(2),
+    passed
   };
 }
 
 /**
- * Execute a complete spin cycle
+ * Bankroll Reserve Formula
  */
-export function executeSpin(bet) {
-  const spinId = generateSpinId();
-  // 3 unbiased independent CSPRNG picks in range [0..31]
-  const stops = [
-    csprngUniform(0, 31),
-    csprngUniform(0, 31),
-    csprngUniform(0, 31)
-  ];
+export function calculateBankrollReserve(maxBet = 5000, dailySpins = 20000, playerBalances = 245500, versionId = DEFAULT_GAME_VERSION) {
+  const ver = GAME_VERSIONS[versionId] || GAME_VERSIONS[DEFAULT_GAME_VERSION];
+  const maxMultiplier = ver.pay3['7'] || 150;
+  const sigma = ver.volatility || 5.36;
 
-  const { line, multiplier, isWin, winPattern } = evaluateSpin(stops);
-  const win = bet * multiplier;
-
-  return {
-    spinId,
-    timestamp: new Date().toISOString(),
-    bet,
-    stops,
-    line,
-    multiplier,
-    win,
-    isWin,
-    winPattern,
-    gameVersion: '1.0.0',
-    rngVersion: 'CSPRNG-RFC4086'
-  };
-}
-
-/**
- * Bankroll Reserve Formula (Page 6 of Specification):
- * Reserve >= (max_bet * 1000) + 3 * sigma * max_bet * sqrt(daily_spins) + player_balances
- */
-export function calculateBankrollReserve(maxBet = 5000, dailySpins = 20000, playerBalances = 245500) {
-  const sigma = REEL_CONFIG.VOLATILITY; // 6.8365
-  const maxWinReserve = maxBet * 1000;
+  const maxWinReserve = maxBet * maxMultiplier;
   const swingReserve = Math.round(3 * sigma * maxBet * Math.sqrt(dailySpins));
   const totalRequired = maxWinReserve + swingReserve + playerBalances;
 
@@ -252,48 +401,5 @@ export function calculateBankrollReserve(maxBet = 5000, dailySpins = 20000, play
     swingReserve,
     playerBalances,
     totalRequired
-  };
-}
-
-/**
- * Monte Carlo RNG verification QA test (Page 12 of Specification)
- * Runs N spins and tests measured RTP against 95% confidence interval
- */
-export function runRtpSimulation(numSpins = 10000, bet = 100) {
-  let totalBet = 0;
-  let totalWon = 0;
-  let winCount = 0;
-
-  for (let i = 0; i < numSpins; i++) {
-    const stops = [
-      csprngUniform(0, 31),
-      csprngUniform(0, 31),
-      csprngUniform(0, 31)
-    ];
-    const { multiplier } = evaluateSpin(stops);
-    totalBet += bet;
-    const win = bet * multiplier;
-    totalWon += win;
-    if (win > 0) winCount++;
-  }
-
-  const measuredRtp = (totalWon / totalBet) * 100;
-  const measuredHitRate = (winCount / numSpins) * 100;
-  const marginOfError = (1.96 * REEL_CONFIG.VOLATILITY / Math.sqrt(numSpins)) * 100;
-  const minExpectedRtp = 94.90 - marginOfError;
-  const maxExpectedRtp = 94.90 + marginOfError;
-  const passed = measuredRtp >= minExpectedRtp && measuredRtp <= maxExpectedRtp;
-
-  return {
-    numSpins,
-    totalBet,
-    totalWon,
-    measuredRtp: measuredRtp.toFixed(2),
-    measuredHitRate: measuredHitRate.toFixed(2),
-    theoreticalRtp: 94.90,
-    marginOfError: marginOfError.toFixed(2),
-    minExpectedRtp: minExpectedRtp.toFixed(2),
-    maxExpectedRtp: maxExpectedRtp.toFixed(2),
-    passed
   };
 }

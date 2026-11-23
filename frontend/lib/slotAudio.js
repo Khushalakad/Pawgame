@@ -97,6 +97,108 @@ class SlotAudio {
       });
     } catch (e) {}
   }
+
+  /**
+   * Synthesize a powerful, majestic Royal Lion Roar using Web Audio API
+   * Multi-layered: Pounce impact thud + guttural LFO-modulated throat growl + resonant breath noise
+   */
+  playLionRoar(multiplier = 1) {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const duration = multiplier >= 20 ? 2.2 : 1.8;
+
+      // 1. Pounce Impact: Low-frequency bass landing thud
+      const thudOsc = this.ctx.createOscillator();
+      const thudGain = this.ctx.createGain();
+      thudOsc.type = 'sine';
+      thudOsc.frequency.setValueAtTime(150, now);
+      thudOsc.frequency.exponentialRampToValueAtTime(35, now + 0.22);
+      thudGain.gain.setValueAtTime(0.45, now);
+      thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      thudOsc.connect(thudGain);
+      thudGain.connect(this.ctx.destination);
+      thudOsc.start(now);
+      thudOsc.stop(now + 0.25);
+
+      // 2. Lion Vocal Cord Shudder & Resonant Roar
+      const roarOsc = this.ctx.createOscillator();
+      const roarGain = this.ctx.createGain();
+      const roarFilter = this.ctx.createBiquadFilter();
+
+      // Low-frequency oscillator simulating vocal cord growl flutter
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      lfo.frequency.setValueAtTime(26, now);
+      lfoGain.gain.setValueAtTime(32, now);
+      lfo.connect(roarOsc.frequency);
+
+      roarOsc.type = 'sawtooth';
+      roarOsc.frequency.setValueAtTime(70, now);
+      roarOsc.frequency.linearRampToValueAtTime(130, now + 0.45);
+      roarOsc.frequency.linearRampToValueAtTime(95, now + 1.1);
+      roarOsc.frequency.exponentialRampToValueAtTime(45, now + duration);
+
+      roarFilter.type = 'bandpass';
+      roarFilter.Q.setValueAtTime(3.2, now);
+      roarFilter.frequency.setValueAtTime(220, now);
+      roarFilter.frequency.linearRampToValueAtTime(620, now + 0.45);
+      roarFilter.frequency.linearRampToValueAtTime(420, now + 1.1);
+      roarFilter.frequency.exponentialRampToValueAtTime(150, now + duration);
+
+      roarGain.gain.setValueAtTime(0.02, now);
+      roarGain.gain.linearRampToValueAtTime(0.38, now + 0.35);
+      roarGain.gain.setValueAtTime(0.38, now + 0.95);
+      roarGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      roarOsc.connect(roarFilter);
+      roarFilter.connect(roarGain);
+      roarGain.connect(this.ctx.destination);
+
+      lfo.start(now);
+      lfo.stop(now + duration);
+      roarOsc.start(now);
+      roarOsc.stop(now + duration);
+
+      // 3. Breathy Ferocious Air & Mouth Opening Resonance
+      const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+      const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      let lastOut = 0.0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        output[i] = (lastOut + 0.025 * white) / 1.025;
+        lastOut = output[i];
+      }
+
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+
+      const noiseFilter = this.ctx.createBiquadFilter();
+      noiseFilter.type = 'bandpass';
+      noiseFilter.Q.setValueAtTime(2.2, now);
+      noiseFilter.frequency.setValueAtTime(380, now);
+      noiseFilter.frequency.linearRampToValueAtTime(900, now + 0.5);
+      noiseFilter.frequency.exponentialRampToValueAtTime(220, now + duration);
+
+      const noiseGain = this.ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.01, now);
+      noiseGain.gain.linearRampToValueAtTime(0.28, now + 0.4);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      noise.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(this.ctx.destination);
+
+      noise.start(now);
+      noise.stop(now + duration);
+    } catch (e) {
+      console.warn('Audio lion roar error:', e);
+    }
+  }
 }
 
 export const slotAudio = new SlotAudio();

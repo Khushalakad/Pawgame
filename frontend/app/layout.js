@@ -3,18 +3,12 @@ import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { SlotGameProvider } from "@/context/SlotGameContext";
 import Navbar from "@/components/Navbar";
-import PaytableModal from "@/components/slot/PaytableModal";
 import AutoSpinModal from "@/components/slot/AutoSpinModal";
-import WalletModal from "@/components/slot/WalletModal";
-import HistoryModal from "@/components/slot/HistoryModal";
-import RoomsModal from "@/components/slot/RoomsModal";
-import ResponsibleGamingModal from "@/components/slot/ResponsibleGamingModal";
 import KYCModal from "@/components/slot/KYCModal";
-import AdminDashboardModal from "@/components/slot/AdminDashboardModal";
 
 export const metadata = {
-  title: "SPIN ROYALE · Online Slot Game & Casino Arena",
-  description: "Certified 3-reel slot game with 94.90% RTP, CSPRNG algorithm, instant wallet, and fair gaming math.",
+  title: "SPIN ROYALE · 3-Reel Slot Game Tester",
+  description: "Certified 3-reel slot game with 85%–94.90% RTP, continuous physical spinning, CSPRNG algorithm, and 18+ KYC compliance.",
 };
 
 export const viewport = {
@@ -27,7 +21,7 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className="h-full dark overflow-x-hidden">
-      <body className="min-h-full flex flex-col bg-slate-950 font-sans text-slate-100 antialiased selection:bg-fuchsia-500 selection:text-white overflow-x-hidden">
+      <body className="min-h-full flex flex-col bg-slate-950 font-sans text-slate-100 antialiased selection:bg-cyan-500 selection:text-slate-950 overflow-x-hidden">
         <AuthProvider>
           <SlotGameProvider>
             <Navbar />
@@ -35,15 +29,9 @@ export default function RootLayout({ children }) {
               {children}
             </main>
 
-            {/* Global Specification Modals */}
-            <PaytableModal />
+            {/* Essential Modals: AutoSpin Settings & 18+ KYC Compliance */}
             <AutoSpinModal />
-            <WalletModal />
-            <HistoryModal />
-            <RoomsModal />
-            <ResponsibleGamingModal />
             <KYCModal />
-            <AdminDashboardModal />
           </SlotGameProvider>
         </AuthProvider>
       </body>

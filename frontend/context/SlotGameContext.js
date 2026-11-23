@@ -2,11 +2,12 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
-  REEL_STRIP,
+  STRIP,
   ALLOWED_BETS,
   executeSpin,
-  REEL_CONFIG,
-  PAYTABLE,
+  GAME_VERSIONS,
+  DEFAULT_GAME_VERSION,
+  computeTable,
   calculateBankrollReserve
 } from '@/lib/slotMath';
 import { slotAudio } from '@/lib/slotAudio';
@@ -14,20 +15,31 @@ import { slotAudio } from '@/lib/slotAudio';
 const SlotGameContext = createContext(null);
 
 export function SlotGameProvider({ children }) {
-  // 1. Core Wallet & Bet State (Page 2 wireframe: Initial balance 2,45,500, Bet 100)
+  // 1. Certified Game Version Engine
+  const [gameVersion, setGameVersion] = useState(DEFAULT_GAME_VERSION);
+
+  // 2. Core Wallet & Bet State
   const [balance, setBalance] = useState(245500);
   const [bet, setBet] = useState(100);
-  const [lastWin, setLastWin] = useState(100000); // Wireframe initial state
+  const [lastWin, setLastWin] = useState(0);
   const [lastSpinId, setLastSpinId] = useState('#8F2A-91C');
   const [lastSpinResult, setLastSpinResult] = useState(null);
 
-  // 2. Reel stops and visual grid
-  // In the wireframe, payline shows 7 - 7 - 7 (Stop 0 on all 3 reels)
-  const [stops, setStops] = useState([0, 0, 0]);
+  // 3. Reel Stops: Starting default indices [14, 17, 10]
+  // Stop 14: B (BAR), Stop 17: 7 (Seven), Stop 10: D (Diamond)
+  const [stops, setStops] = useState([14, 17, 10]);
   const [isSpinning, setIsSpinning] = useState(false);
-  const [reelSpinning, setReelSpinning] = useState([false, false, false]);
 
-  // 3. Auto-spin Configuration
+  // 4. Session Statistics (User spec: spins, wagered, won, hits, biggest)
+  const [stats, setStats] = useState({
+    spins: 0,
+    wagered: 0,
+    won: 0,
+    hits: 0,
+    biggest: 0
+  });
+
+  // 5. Auto-spin Configuration
   const [autoSpin, setAutoSpin] = useState({
     active: false,
     spinsRemaining: 0,
@@ -37,50 +49,35 @@ export function SlotGameProvider({ children }) {
     totalWon: 0
   });
 
-  // 4. Spin History Log (Page 2 & Page 8)
+  // 6. Spin History Audit Log
   const [spinHistory, setSpinHistory] = useState([
     {
       spinId: '#8F2A-91C',
       timestamp: '11:20:00 AM',
       bet: 100,
-      stops: [0, 0, 0],
+      stops: [17, 17, 17],
       line: ['7', '7', '7'],
-      multiplier: 1000,
-      win: 100000,
+      multiplier: 150,
+      win: 15000,
       balance: 245500,
-      winPattern: '7 7 7 (1000×)'
+      winPattern: 'Three Sevens (150×)',
+      version: DEFAULT_GAME_VERSION
     }
   ]);
 
-  // 5. Append-only Financial Ledger (Page 8 Specification)
+  // 7. Append-only Financial Ledger
   const [ledger, setLedger] = useState([
     {
       id: 'tx_init_01',
       type: 'DEPOSIT',
-      amount: 145500,
-      balanceAfter: 145500,
+      amount: 245500,
+      balanceAfter: 245500,
       ref: 'GATEWAY_DEP_1001',
       timestamp: '10:30:00 AM'
-    },
-    {
-      id: 'tx_spin_01',
-      type: 'BET_DEBIT',
-      amount: 100,
-      balanceAfter: 145400,
-      ref: 'SPIN_#8F2A-91C',
-      timestamp: '11:19:00 AM'
-    },
-    {
-      id: 'tx_spin_02',
-      type: 'WIN_CREDIT',
-      amount: 100000,
-      balanceAfter: 245400,
-      ref: 'WIN_#8F2A-91C (1000×)',
-      timestamp: '11:19:00 AM'
     }
   ]);
 
-  // 6. Responsible Gaming Limits (Page 2 & 8)
+  // 8. Responsible Gaming Limits
   const [limits, setLimits] = useState({
     dailyDepositLimit: 50000,
     dailyLossLimit: 25000,
@@ -90,28 +87,28 @@ export function SlotGameProvider({ children }) {
     coolOffUntil: null
   });
 
-  // 7. KYC State (18+ Verification, Page 2 & 8)
+  // 9. KYC State (18+ Verification)
   const [kyc, setKyc] = useState({
-    status: 'Verified', // Verified by default for smooth demo play
+    status: 'Verified',
     dob: '2000-01-15',
     country: 'International (Licensed)',
     verifiedAt: '2026-11-20'
   });
 
-  // 8. Social Rooms / Lobbies (Pool A vs Pool B, Page 2 & 5)
+  // 10. Social Rooms / Lobbies
   const [currentRoom, setCurrentRoom] = useState('Pool A');
 
-  // 9. Admin GGR & RTP Metrics (Page 8)
+  // 11. Admin GGR & RTP Metrics
   const [adminMetrics, setAdminMetrics] = useState({
     totalBets: 100,
-    totalWins: 100000,
+    totalWins: 15000,
     spinsCount: 1,
-    ggr: -99900,
-    actualRtp: 1000.0,
+    ggr: -14900,
+    actualRtp: 150.0,
     bankroll: 5500000
   });
 
-  // 10. Active Modal Navigation
+  // 12. Active Modal Navigation
   const [activeModal, setActiveModal] = useState(null);
 
   // Sound toggle
@@ -121,7 +118,7 @@ export function SlotGameProvider({ children }) {
     setSoundMuted(muted);
   };
 
-  // Helper to adjust bet by steps
+  // Bet step adjustments
   const changeBet = (delta) => {
     if (isSpinning) return;
     const currentIndex = ALLOWED_BETS.indexOf(bet);
@@ -138,162 +135,166 @@ export function SlotGameProvider({ children }) {
     slotAudio.playSpinClick();
   };
 
-  // Execute Core Server-Authoritative Spin Cycle
-  const spin = useCallback(() => {
-    if (isSpinning) return false;
+  // Refill balance when depleted
+  const refillBalance = useCallback((amount = 10000) => {
+    setBalance((prev) => {
+      const newBal = prev + amount;
+      setLedger((l) => [
+        {
+          id: `tx_${Date.now()}_refill`,
+          type: 'DEPOSIT',
+          amount,
+          balanceAfter: newBal,
+          ref: 'FREE_REFILL_DEMO',
+          timestamp: new Date().toLocaleTimeString()
+        },
+        ...l
+      ]);
+      return newBal;
+    });
+  }, []);
 
-    // Responsible Gaming check
+  /**
+   * 1. Start Spin: Validates limits & balance, debits bet, determines server CSPRNG outcome.
+   * Returns the server result object for animation synchronization.
+   */
+  const startSpin = useCallback(() => {
+    if (isSpinning) return null;
+
     if (limits.selfExcluded) {
       alert('Your account is in Self-Exclusion mode. Play is suspended.');
-      return false;
+      return null;
     }
     if (limits.coolOffUntil && Date.now() < limits.coolOffUntil) {
       alert('Account in cool-off period until ' + new Date(limits.coolOffUntil).toLocaleTimeString());
-      return false;
+      return null;
     }
 
-    // Balance check
     if (balance < bet) {
-      setActiveModal('wallet');
-      return false;
+      if (balance < ALLOWED_BETS[0]) {
+        refillBalance(10000);
+      } else {
+        setActiveModal('wallet');
+      }
+      return null;
     }
 
-    // 1. Deduct Bet from balance (LEDGER: BET_DEBIT)
-    const newBalAfterBet = balance - bet;
-    setBalance(newBalAfterBet);
+    // Deduct bet from balance (BET_DEBIT)
+    const balAfterBet = balance - bet;
+    setBalance(balAfterBet);
+    setIsSpinning(true);
 
-    // 2. CSPRNG calculates server outcome before animation starts (Spec Page 4)
-    const result = executeSpin(bet);
+    // Cryptographic server-authoritative outcome before animation starts
+    const result = executeSpin(bet, gameVersion);
     setLastSpinId(result.spinId);
     setLastSpinResult(result);
 
-    // 3. Start Reel Animation with staggered stopping
-    setIsSpinning(true);
-    setReelSpinning([true, true, true]);
-    slotAudio.playSpinClick();
-
     const timestampStr = new Date().toLocaleTimeString();
-
-    // Ledger Debit entry
     const debitTx = {
       id: `tx_${Date.now()}_debit`,
       type: 'BET_DEBIT',
       amount: bet,
-      balanceAfter: newBalAfterBet,
+      balanceAfter: balAfterBet,
       ref: `SPIN_${result.spinId}`,
       timestamp: timestampStr
     };
 
-    // Staggered Reel Stopping (Reel 1 at 900ms, Reel 2 at 1400ms, Reel 3 at 1900ms)
-    setTimeout(() => {
-      setReelSpinning(prev => [false, prev[1], prev[2]]);
-      setStops(s => [result.stops[0], s[1], s[2]]);
-      slotAudio.playReelStop(0);
-    }, 900);
+    return { result, debitTx, balAfterBet };
+  }, [balance, bet, isSpinning, limits, gameVersion, refillBalance]);
 
-    setTimeout(() => {
-      setReelSpinning(prev => [prev[0], false, prev[2]]);
-      setStops(s => [s[0], result.stops[1], s[2]]);
-      slotAudio.playReelStop(1);
-    }, 1400);
+  /**
+   * 2. Complete Spin: Called when reel animation finishes.
+   * Credits winnings, updates ledger, statistics, history, and auto-spin tracker.
+   */
+  const completeSpin = useCallback((result, debitTx, balAfterBet) => {
+    let finalBalance = balAfterBet;
+    let winTx = null;
+    const timestampStr = new Date().toLocaleTimeString();
 
-    setTimeout(() => {
-      setReelSpinning([false, false, false]);
-      setStops(result.stops);
-      setIsSpinning(false);
-      slotAudio.playReelStop(2);
+    if (result.isWin && result.win > 0) {
+      finalBalance = balAfterBet + result.win;
+      setBalance(finalBalance);
+      setLastWin(result.win);
+      slotAudio.playWinSound(result.multiplier);
 
-      // Handle Win Credit
-      let finalBalance = newBalAfterBet;
-      let winTx = null;
+      winTx = {
+        id: `tx_${Date.now()}_win`,
+        type: 'WIN_CREDIT',
+        amount: result.win,
+        balanceAfter: finalBalance,
+        ref: `WIN_${result.spinId} (${result.multiplier}×)`,
+        timestamp: timestampStr
+      };
+    } else {
+      setLastWin(0);
+    }
 
-      if (result.isWin) {
-        finalBalance = newBalAfterBet + result.win;
-        setBalance(finalBalance);
-        setLastWin(result.win);
-        slotAudio.playWinSound(result.multiplier);
+    setStops(result.stops);
+    setIsSpinning(false);
 
-        winTx = {
-          id: `tx_${Date.now()}_win`,
-          type: 'WIN_CREDIT',
-          amount: result.win,
-          balanceAfter: finalBalance,
-          ref: `WIN_${result.spinId} (${result.multiplier}×)`,
-          timestamp: timestampStr
-        };
-      } else {
-        setLastWin(0);
+    // Append to Financial Ledger
+    setLedger(prev => [winTx, debitTx, ...prev].filter(Boolean));
+
+    // Update Session Statistics
+    setStats(prev => ({
+      spins: prev.spins + 1,
+      wagered: prev.wagered + bet,
+      won: prev.won + result.win,
+      hits: prev.hits + (result.isWin ? 1 : 0),
+      biggest: Math.max(prev.biggest, result.win)
+    }));
+
+    // Append to Spin History Audit Log
+    setSpinHistory(prev => [
+      {
+        ...result,
+        balance: finalBalance
+      },
+      ...prev.slice(0, 99)
+    ]);
+
+    // Update Admin Real-time GGR & RTP Metrics
+    setAdminMetrics(prev => {
+      const newTotalBets = prev.totalBets + bet;
+      const newTotalWins = prev.totalWins + result.win;
+      const newSpinsCount = prev.spinsCount + 1;
+      const newGgr = newTotalBets - newTotalWins;
+      const newActualRtp = (newTotalWins / newTotalBets) * 100;
+      return {
+        totalBets: newTotalBets,
+        totalWins: newTotalWins,
+        spinsCount: newSpinsCount,
+        ggr: newGgr,
+        actualRtp: parseFloat(newActualRtp.toFixed(2)),
+        bankroll: prev.bankroll
+      };
+    });
+
+    // Auto-spin Progression
+    setAutoSpin(curr => {
+      if (!curr.active) return curr;
+
+      if (curr.stopOnWinLimit > 0 && result.win >= curr.stopOnWinLimit) {
+        return { ...curr, active: false };
       }
 
-      // Update Ledger
-      setLedger(prev => [winTx, debitTx, ...prev].filter(Boolean));
-
-      // Append to Spin History Log
-      setSpinHistory(prev => [
-        {
-          ...result,
-          balance: finalBalance
-        },
-        ...prev.slice(0, 99) // keep recent 100 spins
-      ]);
-
-      // Update Admin Real-time GGR & RTP Metrics
-      setAdminMetrics(prev => {
-        const newTotalBets = prev.totalBets + bet;
-        const newTotalWins = prev.totalWins + result.win;
-        const newSpinsCount = prev.spinsCount + 1;
-        const newGgr = newTotalBets - newTotalWins;
-        const newActualRtp = (newTotalWins / newTotalBets) * 100;
-        return {
-          totalBets: newTotalBets,
-          totalWins: newTotalWins,
-          spinsCount: newSpinsCount,
-          ggr: newGgr,
-          actualRtp: parseFloat(newActualRtp.toFixed(2)),
-          bankroll: prev.bankroll
-        };
-      });
-
-      // Handle Auto-spin Progression
-      setAutoSpin(curr => {
-        if (!curr.active) return curr;
-
-        // Check stop on win condition
-        if (curr.stopOnWinLimit > 0 && result.win >= curr.stopOnWinLimit) {
+      if (curr.stopOnLossLimit > 0) {
+        const totalDrop = curr.startBalance - finalBalance;
+        if (totalDrop >= curr.stopOnLossLimit) {
           return { ...curr, active: false };
         }
+      }
 
-        // Check stop on loss condition
-        if (curr.stopOnLossLimit > 0) {
-          const totalDrop = curr.startBalance - finalBalance;
-          if (totalDrop >= curr.stopOnLossLimit) {
-            return { ...curr, active: false };
-          }
-        }
+      const nextCount = curr.spinsRemaining - 1;
+      if (nextCount <= 0 || finalBalance < bet) {
+        return { ...curr, active: false, spinsRemaining: 0 };
+      }
 
-        const nextCount = curr.spinsRemaining - 1;
-        if (nextCount <= 0 || finalBalance < bet) {
-          return { ...curr, active: false, spinsRemaining: 0 };
-        }
+      return { ...curr, spinsRemaining: nextCount };
+    });
 
-        return { ...curr, spinsRemaining: nextCount };
-      });
-
-    }, 1900);
-
-    return true;
-  }, [balance, bet, isSpinning, limits]);
-
-  // Auto-spin ticker effect
-  useEffect(() => {
-    let timer;
-    if (autoSpin.active && !isSpinning && autoSpin.spinsRemaining > 0 && balance >= bet) {
-      timer = setTimeout(() => {
-        spin();
-      }, 700);
-    }
-    return () => clearTimeout(timer);
-  }, [autoSpin, isSpinning, balance, bet, spin]);
+    return finalBalance;
+  }, [bet]);
 
   // Start auto-spin with limits
   const startAutoSpin = (count, stopOnWin = 0, stopOnLoss = 0) => {
@@ -357,13 +358,12 @@ export function SlotGameProvider({ children }) {
   };
 
   // Compute 3 visible rows on each reel
-  // Top row (-1), Centre payline (0), Bottom row (+1)
   const getVisibleReels = () => {
     return stops.map(stopIndex => {
       const top = (stopIndex - 1 + 32) % 32;
       const center = stopIndex;
       const bottom = (stopIndex + 1) % 32;
-      return [REEL_STRIP[top], REEL_STRIP[center], REEL_STRIP[bottom]];
+      return [STRIP[top], STRIP[center], STRIP[bottom]];
     });
   };
 
@@ -377,7 +377,9 @@ export function SlotGameProvider({ children }) {
         lastSpinResult,
         stops,
         isSpinning,
-        reelSpinning,
+        stats,
+        gameVersion,
+        setGameVersion,
         visibleReels: getVisibleReels(),
         autoSpin,
         spinHistory,
@@ -396,9 +398,11 @@ export function SlotGameProvider({ children }) {
         toggleSound,
         changeBet,
         setMaxBet,
-        spin,
+        startSpin,
+        completeSpin,
         startAutoSpin,
         stopAutoSpin,
+        refillBalance,
         deposit,
         withdraw,
         allowedBets: ALLOWED_BETS

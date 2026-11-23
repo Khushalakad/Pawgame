@@ -6,13 +6,22 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import CyberScene3D from '@/components/CyberScene3D';
 import Card3D from '@/components/Card3D';
-import { PawLogo, LockIcon, MailIcon, UserIcon, ArrowRightIcon, CheckCircleIcon, SparklesIcon } from '@/components/Icons';
 
 const AVATARS = ['🐱', '🐺', '🦊', '🐯', '🦁', '🤖', '👾', '🐾'];
 
+const COUNTRIES = [
+  'International (Licensed)',
+  'United Kingdom',
+  'European Union',
+  'United States',
+  'Canada',
+  'Australia',
+  'India'
+];
+
 const RANDOM_NAMES = [
-  'CyberClawX', 'NeonWhiskers', 'QuantumProwler', 'ApexFeline',
-  'MechaPanther', 'ViperPaw', 'ShadowTail', 'HyperLynx'
+  'CyberPaw99', 'NeonWhiskers', 'QuantumProwler', 'ApexFeline',
+  'MechaPanther', 'ViperClaw', 'ShadowTail', 'HyperLynx'
 ];
 
 export default function SignupPage() {
@@ -24,22 +33,28 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [selectedAvatar, setSelectedAvatar] = useState('🐱');
-  const [agreed, setAgreed] = useState(true);
+  const [dob, setDob] = useState('2000-01-15');
+  const [country, setCountry] = useState('International (Licensed)');
+  const [agreed18, setAgreed18] = useState(true);
 
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
 
+  // 1-Click Random 18+ Profile Generator for testing
   const handleRandomize = () => {
     const randomTag = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)] + Math.floor(Math.random() * 90 + 10);
     const randomAvatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
     setGamerTag(randomTag);
     setEmail(`${randomTag.toLowerCase()}@pawgame.com`);
-    setPassword('PawSecret2026!');
-    setConfirmPassword('PawSecret2026!');
+    setPassword('PawSecret123!');
+    setConfirmPassword('PawSecret123!');
     setSelectedAvatar(randomAvatar);
+    setDob('1999-06-20');
+    setCountry('United Kingdom');
+    setAgreed18(true);
     setStatusMsg({
       type: 'info',
-      text: `Autofilled profile: ${randomTag}`
+      text: `Generated verified 18+ profile: ${randomTag}`
     });
   };
 
@@ -57,19 +72,22 @@ export default function SignupPage() {
       return;
     }
 
-    if (!agreed) {
-      setStatusMsg({ type: 'error', text: 'Please accept the Arena Code of Conduct.' });
+    if (!agreed18) {
+      setStatusMsg({
+        type: 'error',
+        text: 'Mandatory: You must certify you are at least 18 years of age.'
+      });
       return;
     }
 
     setLoading(true);
 
     try {
-      const result = await signup(gamerTag, email, password, selectedAvatar);
+      const result = await signup(gamerTag, email, password, selectedAvatar, dob, country);
       if (result.success) {
         setStatusMsg({
           type: 'success',
-          text: `${result.message} Spawning in Arena...`
+          text: `${result.message} Entering game…`
         });
         setTimeout(() => {
           router.push('/');
@@ -80,10 +98,10 @@ export default function SignupPage() {
           text: result.message || 'Registration failed.'
         });
       }
-    } catch (err) {
+    } catch {
       setStatusMsg({
         type: 'error',
-        text: 'Error connecting to server. Registered locally.'
+        text: 'Registration failed. Please check inputs.'
       });
     } finally {
       setLoading(false);
@@ -91,202 +109,213 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-80px)] w-full flex items-center justify-center p-3.5 sm:p-6 lg:p-8 overflow-hidden">
-      {/* 3D Realtime Graphics Background */}
+    <div className="relative min-h-screen w-full flex items-center justify-center py-10 px-4 text-slate-100 overflow-hidden">
+      {/* 3D Realtime Canvas Engine */}
       <CyberScene3D variant="auth" />
 
-      {/* Foreground Container */}
-      <div className="relative z-10 w-full max-w-lg my-auto">
-        <Card3D maxTilt={6} className="p-5 sm:p-8 border-white/10 bg-slate-950/85 backdrop-blur-2xl">
-          {/* Header */}
-          <div className="text-center mb-5 sm:mb-6">
-            <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-fuchsia-600 p-0.5 shadow-lg shadow-cyan-500/30 mb-3">
-              <div className="flex h-full w-full items-center justify-center rounded-[14px] bg-slate-950">
-                <PawLogo className="h-6 w-6 sm:h-8 sm:w-8 text-fuchsia-400 drop-shadow-[0_0_10px_rgba(236,72,153,0.8)]" />
+      <Card3D maxTilt={7} className="relative z-10 w-full max-w-lg p-6 sm:p-8">
+        {/* Brand Header */}
+        <div className="text-center mb-6">
+          <Link href="/" className="inline-flex items-center gap-2 mb-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-cyan-500 p-0.5 shadow-md">
+              <div className="flex h-full w-full items-center justify-center rounded-[10px] bg-slate-950 text-cyan-400 font-black text-lg">
+                7
               </div>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              Create Gamer <span className="bg-gradient-to-r from-fuchsia-400 via-purple-300 to-cyan-400 bg-clip-text text-transparent">Identity</span>
-            </h1>
-            <p className="mt-1 text-xs sm:text-sm text-slate-400">
-              Claim your tag, pick your mascot & battle
-            </p>
+            <span className="font-extrabold tracking-wider text-xl text-white">
+              SPIN<span className="bg-gradient-to-r from-amber-400 via-rose-400 to-cyan-400 bg-clip-text text-transparent">ROYALE</span>
+            </span>
+          </Link>
+          <h2 className="text-2xl font-black text-white">Create 18+ Player Account</h2>
+          <p className="text-xs text-slate-400 mt-1 font-mono">
+            Mandatory age verification &bull; Regulated Fair Play
+          </p>
+        </div>
+
+        {/* 1-Click Instant Test Fill Button */}
+        <div className="mb-5">
+          <button
+            type="button"
+            onClick={handleRandomize}
+            className="w-full py-2.5 px-4 rounded-xl border border-cyan-500/40 bg-cyan-950/40 hover:bg-cyan-900/50 text-cyan-300 font-mono font-bold text-xs flex items-center justify-center gap-2 transition"
+          >
+            <span>🎲</span>
+            <span>1-Click Autofill 18+ Test Profile</span>
+          </button>
+        </div>
+
+        {/* Feedback Message Banner */}
+        {statusMsg.text && (
+          <div
+            className={`mb-4 p-3 rounded-xl text-xs font-mono font-semibold text-center border ${
+              statusMsg.type === 'error'
+                ? 'bg-rose-500/20 border-rose-500 text-rose-300'
+                : statusMsg.type === 'success'
+                ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
+                : 'bg-cyan-500/20 border-cyan-500 text-cyan-300'
+            }`}
+          >
+            {statusMsg.text}
           </div>
+        )}
 
-          {/* Quick Randomizer Dummy Generator Button */}
-          <div className="mb-5 flex flex-col sm:flex-row items-center justify-between gap-2 rounded-xl border border-fuchsia-500/20 bg-fuchsia-950/25 p-3 backdrop-blur-md">
-            <div className="flex items-center gap-2">
-              <SparklesIcon className="h-4 w-4 text-fuchsia-400 shrink-0 animate-pulse" />
-              <span className="text-xs font-semibold text-slate-200">Need instant credentials?</span>
-            </div>
-            <button
-              type="button"
-              onClick={handleRandomize}
-              className="w-full sm:w-auto rounded-lg bg-gradient-to-r from-fuchsia-600 to-purple-600 px-3 py-1.5 text-xs font-bold text-white shadow-md shadow-fuchsia-600/30 transition hover:brightness-110 active:scale-95"
-            >
-              🎲 Autofill Random Profile
-            </button>
-          </div>
-
-          {/* Status Message Notification */}
-          {statusMsg.text && (
-            <div
-              className={`mb-4 flex items-center gap-2 rounded-xl border p-3 text-xs font-medium ${
-                statusMsg.type === 'success'
-                  ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-300'
-                  : statusMsg.type === 'info'
-                  ? 'border-cyan-500/40 bg-cyan-950/40 text-cyan-300'
-                  : 'border-rose-500/40 bg-rose-950/40 text-rose-300'
-              }`}
-            >
-              {statusMsg.type === 'success' && <CheckCircleIcon className="h-4 w-4 shrink-0" />}
-              <span>{statusMsg.text}</span>
-            </div>
-          )}
-
-          {/* Avatar Selector */}
-          <div className="mb-4">
-            <label className="block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Select Cyber Mascot
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* GamerTag */}
+          <div>
+            <label className="block text-xs font-mono font-bold text-slate-300 mb-1 uppercase">
+              Gamer Tag / Username
             </label>
-            <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1.5">
-              {AVATARS.map((av) => (
-                <button
-                  key={av}
-                  type="button"
-                  onClick={() => setSelectedAvatar(av)}
-                  className={`flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl text-lg sm:text-xl transition-all ${
-                    selectedAvatar === av
-                      ? 'border-2 border-cyan-400 bg-cyan-500/20 shadow-lg shadow-cyan-400/30 scale-105'
-                      : 'border border-white/10 bg-slate-900/60 hover:border-white/30'
-                  }`}
-                >
-                  {av}
-                </button>
-              ))}
+            <input
+              type="text"
+              required
+              value={gamerTag}
+              onChange={(e) => setGamerTag(e.target.value)}
+              placeholder="e.g. CyberPaw99"
+              className="w-full rounded-xl border border-white/10 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none font-mono"
+            />
+          </div>
+
+          {/* Email */}
+          <div>
+            <label className="block text-xs font-mono font-bold text-slate-300 mb-1 uppercase">
+              Email Address
+            </label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="player@pawgame.com"
+              className="w-full rounded-xl border border-white/10 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none font-mono"
+            />
+          </div>
+
+          {/* Password & Confirm */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-mono font-bold text-slate-300 mb-1 uppercase">
+                Password
+              </label>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full rounded-xl border border-white/10 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-mono font-bold text-slate-300 mb-1 uppercase">
+                Confirm
+              </label>
+              <input
+                type="password"
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full rounded-xl border border-white/10 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none font-mono"
+              />
             </div>
           </div>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-3.5">
-            <div>
-              <label className="block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">
-                Gamer Tag / Username
-              </label>
-              <div className="relative">
-                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
-                  <UserIcon className="h-4 w-4" />
-                </div>
-                <input
-                  type="text"
-                  required
-                  value={gamerTag}
-                  onChange={(e) => setGamerTag(e.target.value)}
-                  placeholder="e.g. CyberClaw99"
-                  className="w-full rounded-xl border border-white/10 bg-slate-900/80 py-2.5 pl-10 pr-4 text-base sm:text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/20 transition"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">
-                Email Address
-              </label>
-              <div className="relative">
-                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
-                  <MailIcon className="h-4 w-4" />
-                </div>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="gamer@pawgame.com"
-                  className="w-full rounded-xl border border-white/10 bg-slate-900/80 py-2.5 pl-10 pr-4 text-base sm:text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/20 transition"
-                />
-              </div>
+          {/* Mandatory KYC: Date of Birth & Country */}
+          <div className="p-3.5 rounded-2xl border border-purple-500/30 bg-purple-950/20 space-y-3">
+            <div className="text-[11px] font-mono font-bold uppercase text-purple-300 flex items-center gap-1.5">
+              <span>🆔</span>
+              <span>18+ Age & Jurisdiction KYC Verification</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">
-                  Password
+                <label className="block text-[11px] font-mono text-slate-300 mb-1">
+                  Date of Birth (Must be 18+)
                 </label>
-                <div className="relative">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
-                    <LockIcon className="h-4 w-4" />
-                  </div>
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full rounded-xl border border-white/10 bg-slate-900/80 py-2.5 pl-10 pr-4 text-base sm:text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/20 transition"
-                  />
-                </div>
+                <input
+                  type="date"
+                  required
+                  value={dob}
+                  max="2008-11-23"
+                  onChange={(e) => setDob(e.target.value)}
+                  className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white focus:border-purple-400 focus:outline-none font-mono"
+                />
               </div>
 
               <div>
-                <label className="block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">
-                  Confirm Password
+                <label className="block text-[11px] font-mono text-slate-300 mb-1">
+                  Country / Jurisdiction
                 </label>
-                <div className="relative">
-                  <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
-                    <LockIcon className="h-4 w-4" />
-                  </div>
-                  <input
-                    type="password"
-                    required
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full rounded-xl border border-white/10 bg-slate-900/80 py-2.5 pl-10 pr-4 text-base sm:text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/20 transition"
-                  />
-                </div>
+                <select
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className="w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-xs text-white focus:border-purple-400 focus:outline-none font-mono"
+                >
+                  {COUNTRIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
-            <div className="pt-0.5">
-              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-400">
-                <input
-                  type="checkbox"
-                  checked={agreed}
-                  onChange={(e) => setAgreed(e.target.checked)}
-                  className="rounded border-slate-700 bg-slate-900 text-fuchsia-500 focus:ring-0"
-                />
-                I agree to the Arena Rules & Anti-Cheat Protocols
+            {/* Avatar Selector */}
+            <div>
+              <label className="block text-[11px] font-mono text-slate-300 mb-1.5">
+                Select Player Avatar
               </label>
+              <div className="flex flex-wrap gap-2">
+                {AVATARS.map((av) => (
+                  <button
+                    key={av}
+                    type="button"
+                    onClick={() => setSelectedAvatar(av)}
+                    className={`h-9 w-9 rounded-xl flex items-center justify-center text-lg transition border ${
+                      selectedAvatar === av
+                        ? 'border-cyan-400 bg-cyan-950 scale-110 shadow'
+                        : 'border-white/10 bg-slate-950 hover:bg-white/5'
+                    }`}
+                  >
+                    {av}
+                  </button>
+                ))}
+              </div>
             </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="relative w-full group overflow-hidden rounded-xl p-0.5 text-xs sm:text-sm font-bold shadow-lg shadow-fuchsia-500/25 transition-transform active:scale-[0.98] disabled:opacity-50 mt-2"
-            >
-              <span className="absolute inset-0 bg-gradient-to-r from-cyan-500 via-indigo-600 to-fuchsia-600 transition-all duration-300 group-hover:opacity-95" />
-              <span className="relative flex items-center justify-center gap-2 rounded-[10px] bg-slate-950/70 px-4 py-3 text-white backdrop-blur-sm group-hover:bg-transparent transition-all">
-                {loading ? (
-                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                ) : (
-                  <>
-                    <span>Spawn New Gamer ID</span>
-                    <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                  </>
-                )}
-              </span>
-            </button>
-          </form>
-
-          {/* Footer Navigation */}
-          <div className="mt-4 text-center text-xs text-slate-400">
-            Already have a gamer profile?{' '}
-            <Link href="/login" className="font-bold text-fuchsia-400 hover:text-fuchsia-300 hover:underline">
-              Sign In Here
-            </Link>
           </div>
-        </Card3D>
-      </div>
+
+          {/* 18+ Legal Consent Checkbox */}
+          <div className="flex items-start gap-2 pt-1">
+            <input
+              type="checkbox"
+              id="agree-18"
+              checked={agreed18}
+              onChange={(e) => setAgreed18(e.target.checked)}
+              className="mt-1 h-4 w-4 rounded border-white/20 bg-slate-950 text-cyan-500 focus:ring-cyan-400"
+            />
+            <label htmlFor="agree-18" className="text-xs text-slate-300 font-sans leading-relaxed">
+              I certify that I am at least <strong>18 years of age</strong> and accept the platform&apos;s fair play rules and age compliance policy.
+            </label>
+          </div>
+
+          {/* Submit Button */}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3.5 px-4 rounded-xl font-mono font-bold text-sm tracking-wider uppercase bg-gradient-to-r from-amber-500 via-rose-600 to-cyan-500 text-white shadow-lg shadow-rose-600/30 hover:brightness-110 disabled:opacity-50 transition"
+          >
+            {loading ? 'Verifying 18+ KYC…' : 'Complete 18+ Registration'}
+          </button>
+        </form>
+
+        {/* Existing Account Footer Link */}
+        <div className="text-center mt-6 pt-4 border-t border-white/10 text-xs text-slate-400 font-mono">
+          Already have an account?{' '}
+          <Link href="/login" className="text-cyan-400 font-bold hover:underline">
+            Sign In Here
+          </Link>
+        </div>
+      </Card3D>
     </div>
   );
 }

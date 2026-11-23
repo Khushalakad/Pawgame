@@ -1,112 +1,223 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useAuth, calculateAge } from '@/context/AuthContext';
 import { useSlotGame } from '@/context/SlotGameContext';
 
+const COUNTRIES = [
+  'International (Licensed Jurisdiction)',
+  'United Kingdom',
+  'European Union',
+  'United States',
+  'Canada',
+  'Australia',
+  'India'
+];
+
 export default function KYCModal() {
-  const { activeModal, setActiveModal, kyc, setKyc } = useSlotGame();
-  const [dob, setDob] = useState(kyc.dob || '2000-01-15');
-  const [docType, setDocType] = useState('Passport / National ID');
-  const [country, setCountry] = useState('International (Licensed Jurisdiction)');
+  const { user, updateKyc, kycModalOpen, setKycModalOpen } = useAuth();
+  const { activeModal, setActiveModal, setKyc } = useSlotGame();
 
-  if (activeModal !== 'kyc') return null;
+  const isOpen = activeModal === 'kyc' || kycModalOpen;
+  const closeModal = () => {
+    setActiveModal(null);
+    setKycModalOpen(false);
+  };
 
-  const handleVerify = () => {
-    // 18+ check
-    const birthYear = new Date(dob).getFullYear();
-    const currentYear = new Date().getFullYear();
-    if (currentYear - birthYear < 18) {
-      alert('Underage gaming is prohibited. Players must be at least 18 years old.');
+  const [dob, setDob] = useState(user?.dob || '2000-01-15');
+  const [docType, setDocType] = useState('Passport');
+  const [docNumber, setDocNumber] = useState('P98765432');
+  const [country, setCountry] = useState(user?.country || 'United Kingdom');
+  const [feedback, setFeedback] = useState({ type: '', text: '' });
+
+  if (!isOpen) return null;
+
+  const handleVerify = (e) => {
+    e.preventDefault();
+    const age = calculateAge(dob);
+    if (age < 18) {
+      setFeedback({
+        type: 'error',
+        text: 'Age check failed: Players must be at least 18 years old.'
+      });
       return;
     }
 
-    setKyc({
-      status: 'Verified',
+    const res = updateKyc({
       dob,
-      docType,
       country,
-      verifiedAt: new Date().toISOString().split('T')[0]
+      documentType: docType,
+      documentNumber: docNumber
     });
-    alert('✓ KYC Verified! Your account is now approved for coin withdrawals.');
-    setActiveModal(null);
+
+    if (res.success) {
+      setKyc({
+        status: 'Verified',
+        dob,
+        country,
+        verifiedAt: new Date().toISOString().split('T')[0]
+      });
+      setFeedback({
+        type: 'success',
+        text: res.message
+      });
+      setTimeout(() => {
+        closeModal();
+      }, 1200);
+    } else {
+      setFeedback({
+        type: 'error',
+        text: res.message
+      });
+    }
   };
+
+  const isVerified = user?.kycStatus === 'Verified';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-4 overflow-y-auto">
       <div className="relative w-full max-w-md rounded-3xl border border-white/20 bg-slate-950 p-5 sm:p-7 shadow-2xl my-auto">
         <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
           <div>
-            <h3 className="text-xl font-black text-white">18+ Age & KYC Verification</h3>
-            <p className="text-xs text-slate-400">Spec Section 2 & 8 &bull; Mandatory for Withdrawals</p>
+            <h3 className="text-xl font-black text-white">18+ Age & KYC Compliance</h3>
+            <p className="text-xs text-slate-400 font-mono mt-0.5">
+              Spec Section 2 & 8 &bull; Mandatory for Cashout Withdrawals
+            </p>
           </div>
           <button
-            onClick={() => setActiveModal(null)}
+            onClick={closeModal}
             className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 flex items-center justify-center font-bold"
           >
             ✕
           </button>
         </div>
 
+        {/* Current Status Pill */}
         <div className="rounded-xl border border-white/10 bg-slate-900/60 p-3 mb-5 flex items-center justify-between">
-          <span className="text-xs text-slate-300">Current Status:</span>
-          <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-            kyc.status === 'Verified' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-          }`}>
-            {kyc.status}
+          <span className="text-xs font-mono text-slate-300">Player KYC Status:</span>
+          <span
+            className={`px-2.5 py-0.5 rounded-full text-xs font-bold font-mono ${
+              isVerified
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+            }`}
+          >
+            {isVerified ? '✓ 18+ Verified' : 'Action Required'}
           </span>
         </div>
 
-        <div className="space-y-4 mb-6">
-          <div>
-            <label className="block text-xs font-semibold uppercase text-slate-300 mb-1">
-              Date of Birth (18+ Required)
-            </label>
-            <input
-              type="date"
-              value={dob}
-              onChange={(e) => setDob(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-slate-900 py-2.5 px-3 text-sm text-white font-mono focus:border-cyan-400 focus:outline-none"
-            />
+        {feedback.text && (
+          <div
+            className={`mb-4 p-3 rounded-xl text-xs font-mono font-semibold text-center border ${
+              feedback.type === 'error'
+                ? 'bg-rose-500/20 border-rose-500 text-rose-300'
+                : 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
+            }`}
+          >
+            {feedback.text}
           </div>
+        )}
 
-          <div>
-            <label className="block text-xs font-semibold uppercase text-slate-300 mb-1">
-              ID Document Type
-            </label>
-            <select
-              value={docType}
-              onChange={(e) => setDocType(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-slate-900 py-2.5 px-3 text-sm text-white focus:border-cyan-400 focus:outline-none"
+        {isVerified ? (
+          <div className="space-y-4 mb-6">
+            <div className="p-4 rounded-2xl bg-emerald-950/20 border border-emerald-500/30 text-xs font-mono space-y-2">
+              <div className="flex justify-between">
+                <span className="text-slate-400">Verified Player:</span>
+                <span className="text-white font-bold">{user?.gamerTag}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Date of Birth:</span>
+                <span className="text-white font-bold">{user?.dob} (18+ Verified)</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Jurisdiction:</span>
+                <span className="text-white font-bold">{user?.country}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Withdrawals:</span>
+                <span className="text-emerald-400 font-bold">UNLOCKED ✓</span>
+              </div>
+            </div>
+
+            <button
+              onClick={closeModal}
+              className="w-full py-3 rounded-xl bg-slate-800 text-white font-mono font-bold text-xs uppercase hover:bg-slate-700 transition"
             >
-              <option>Passport / International ID</option>
-              <option>Driver License</option>
-              <option>National Identity Card</option>
-            </select>
+              Close Window
+            </button>
           </div>
+        ) : (
+          <form onSubmit={handleVerify} className="space-y-4 mb-4">
+            <div>
+              <label className="block text-xs font-mono text-slate-300 mb-1">
+                Date of Birth (Must be 18+)
+              </label>
+              <input
+                type="date"
+                required
+                max="2008-11-23"
+                value={dob}
+                onChange={(e) => setDob(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none font-mono"
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-semibold uppercase text-slate-300 mb-1">
-              Jurisdiction / Residence
-            </label>
-            <input
-              type="text"
-              value={country}
-              onChange={(e) => setCountry(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-slate-900 py-2.5 px-3 text-sm text-white focus:border-cyan-400 focus:outline-none"
-            />
-          </div>
+            <div>
+              <label className="block text-xs font-mono text-slate-300 mb-1">
+                Country / Legal Jurisdiction
+              </label>
+              <select
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none font-mono"
+              >
+                {COUNTRIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <div className="rounded-xl bg-slate-900/50 border border-white/5 p-3 text-[11px] text-slate-400 leading-relaxed">
-            * In compliance with the 2025/2026 Gaming Act, identity verification prevents multi-accounting, protects minors, and secures withdrawals.
-          </div>
-        </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-xs font-mono text-slate-300 mb-1">
+                  ID Document
+                </label>
+                <select
+                  value={docType}
+                  onChange={(e) => setDocType(e.target.value)}
+                  className="w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none font-mono"
+                >
+                  <option value="Passport">Passport</option>
+                  <option value="Driving License">Driving License</option>
+                  <option value="National ID">National ID Card</option>
+                </select>
+              </div>
 
-        <button
-          onClick={handleVerify}
-          className="w-full rounded-xl bg-cyan-500 py-3 font-bold text-slate-950 uppercase text-xs hover:bg-cyan-400 transition"
-        >
-          {kyc.status === 'Verified' ? 'Re-Verify / Update ID' : 'Submit & Verify ID'}
-        </button>
+              <div>
+                <label className="block text-xs font-mono text-slate-300 mb-1">
+                  ID Number
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={docNumber}
+                  onChange={(e) => setDocNumber(e.target.value)}
+                  placeholder="ID Number"
+                  className="w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none font-mono"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-cyan-500 text-white font-mono font-bold text-xs tracking-wider uppercase hover:brightness-110 transition shadow-lg"
+            >
+              Confirm 18+ KYC Verification
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );
