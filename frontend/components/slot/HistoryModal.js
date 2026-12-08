@@ -10,18 +10,18 @@ export default function HistoryModal() {
   if (activeModal !== 'history') return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-4 overflow-y-auto">
-      <div className="relative w-full max-w-3xl rounded-3xl border border-white/20 bg-slate-950 p-5 sm:p-7 shadow-2xl my-auto max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-4 overflow-y-auto select-none">
+      <div className="relative w-full max-w-3xl rounded-[28px] border-2 border-amber-400/60 bg-[#09332f] p-5 sm:p-7 shadow-[0_20px_60px_rgba(0,0,0,0.9),0_0_40px_rgba(251,191,36,0.3)] my-auto max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between border-b border-amber-400/30 pb-4 mb-5">
           <div>
-            <h3 className="text-xl sm:text-2xl font-black text-white">
-              Permanent Spin History & Audit Log
+            <h3 className="text-xl sm:text-2xl font-serif font-black text-white">
+              365 <span className="text-amber-400">SLOTS</span> &bull; Spin History & Audit Log
             </h3>
-            <p className="text-xs text-slate-400">Auditable RNG Stops & Outcome Verification &bull; Spec Section 4</p>
+            <p className="text-xs text-emerald-300 font-sans font-bold">Auditable RNG Stops & Outcome Verification &bull; Spec Section 4</p>
           </div>
           <button
             onClick={() => setActiveModal(null)}
-            className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 flex items-center justify-center font-bold"
+            className="h-8 w-8 rounded-full bg-white/10 text-white hover:bg-white/20 flex items-center justify-center font-bold cursor-pointer"
           >
             ✕
           </button>

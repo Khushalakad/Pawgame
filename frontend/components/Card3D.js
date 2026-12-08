@@ -5,7 +5,13 @@ import React, { useRef, useState } from 'react';
 /**
  * Mobile-safe 3D Perspective Tilt Card with holographic specular sheen.
  */
-export default function Card3D({ children, className = '', maxTilt = 8, overflowHidden = true }) {
+export default function Card3D({
+  children,
+  className = '',
+  maxTilt = 8,
+  overflowHidden = true,
+  customStyle = null
+}) {
   const cardRef = useRef(null);
   const [style, setStyle] = useState({
     transform: 'perspective(1200px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)',
@@ -48,19 +54,24 @@ export default function Card3D({ children, className = '', maxTilt = 8, overflow
     setGlarePos(prev => ({ ...prev, opacity: 0 }));
   };
 
+  const hasCustomBg = className.includes('bg-') || Boolean(customStyle?.background);
+  const hasCustomBorder = className.includes('border-') || Boolean(customStyle?.borderColor);
+
   return (
     <div
       ref={cardRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      style={style}
-      className={`relative ${overflowHidden ? 'overflow-hidden' : ''} rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl shadow-2xl transition-all ${className}`}
+      style={customStyle ? { ...customStyle, ...style } : style}
+      className={`relative ${overflowHidden ? 'overflow-hidden' : ''} rounded-[26px] border-2 ${
+        hasCustomBorder ? '' : 'border-amber-400/50'
+      } ${hasCustomBg ? '' : 'bg-[#003c3b]/90'} backdrop-blur-xl shadow-2xl transition-all ${className}`}
     >
-      {/* Specular Glare Layer */}
+      {/* 567SLOTS Golden Specular Glare Layer */}
       <div
         className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-300"
         style={{
-          background: `radial-gradient(circle 320px at ${glarePos.x}% ${glarePos.y}%, rgba(255, 255, 255, ${glarePos.opacity}), transparent 70%)`
+          background: `radial-gradient(circle 340px at ${glarePos.x}% ${glarePos.y}%, rgba(251, 191, 36, ${glarePos.opacity * 0.85}), transparent 70%)`
         }}
       />
       {children}

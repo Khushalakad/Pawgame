@@ -7,23 +7,26 @@ import AutoSpinModal from "@/components/slot/AutoSpinModal";
 import KYCModal from "@/components/slot/KYCModal";
 import PaytableModal from "@/components/slot/PaytableModal";
 import SignInPromptModal from "@/components/slot/SignInPromptModal";
+import GamesHubModal from "@/components/slot/GamesHubModal";
+import WalletModal from "@/components/slot/WalletModal";
+import GameAdModal from "@/components/slot/GameAdModal";
 
 export const metadata = {
-  title: "SPIN ROYALE · 3-Reel Slot Game Tester",
-  description: "Certified 3-reel slot game with 85%–94.90% RTP, continuous physical spinning, CSPRNG algorithm, and 18+ KYC compliance.",
+  title: "365 Slots · Pawgame",
+  description: "365 Slots arcade & card-spin gaming portal with live jackpots, QR deposits, and OTP login.",
 };
 
 export const viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: "#020617",
+  themeColor: "#09332f",
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className="h-full dark overflow-x-hidden">
-      <body className="min-h-full flex flex-col bg-slate-950 font-sans text-slate-100 antialiased selection:bg-cyan-500 selection:text-slate-950 overflow-x-hidden">
+      <body className="min-h-full flex flex-col bg-[#09332f] font-sans text-slate-100 antialiased selection:bg-amber-400 selection:text-slate-950 overflow-x-hidden">
         <AuthProvider>
           <SlotGameProvider>
             <Navbar />
@@ -31,7 +34,9 @@ export default function RootLayout({ children }) {
               {children}
             </main>
 
-            {/* Essential Modals: AutoSpin Settings, Paytable, 18+ KYC & Sign-In Prompt */}
+            <WalletModal />
+            <GamesHubModal />
+            <GameAdModal />
             <AutoSpinModal />
             <KYCModal />
             <PaytableModal />

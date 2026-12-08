@@ -199,6 +199,183 @@ class SlotAudio {
       console.warn('Audio lion roar error:', e);
     }
   }
+
+  playAnimalSound(animal = 'lion', multiplier = 1) {
+    if (this.muted) return;
+    if (animal === 'lion') {
+      this.playLionRoar(multiplier);
+      return;
+    }
+
+    try {
+      this.init();
+      const now = this.ctx.currentTime;
+      const masterGain = this.ctx.createGain();
+      masterGain.gain.setValueAtTime(multiplier >= 15 ? 0.45 : 0.35, now);
+      masterGain.connect(this.ctx.destination);
+
+      if (animal === 'cat') {
+        // Melodic playful "Meow!" pitch arch
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(860, now + 0.16);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.55);
+
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.8, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.6);
+      } else if (animal === 'dog') {
+        // Playful double "Woof! Woof!"
+        [0, 0.22].forEach((offset, idx) => {
+          const t = now + offset;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          const startFreq = idx === 0 ? 310 : 350;
+          osc.frequency.setValueAtTime(startFreq, t);
+          osc.frequency.exponentialRampToValueAtTime(145, t + 0.15);
+
+          gain.gain.setValueAtTime(0.01, t);
+          gain.gain.linearRampToValueAtTime(0.75, t + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 0.18);
+        });
+      } else if (animal === 'elephant') {
+        // Brassy "Pawoo!" elephant trumpet
+        const osc = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(290, now);
+        osc.frequency.exponentialRampToValueAtTime(580, now + 0.2);
+        osc.frequency.linearRampToValueAtTime(510, now + 0.45);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.72);
+
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(950, now);
+        filter.Q.setValueAtTime(2.5, now);
+
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.85, now + 0.07);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.76);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.78);
+      } else if (animal === 'wolf') {
+        // Resonant cyber-wolf "Awoo!" howl
+        const osc = this.ctx.createOscillator();
+        const overtone = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(480, now + 0.32);
+        osc.frequency.exponentialRampToValueAtTime(330, now + 0.9);
+
+        overtone.type = 'triangle';
+        overtone.frequency.setValueAtTime(480, now);
+        overtone.frequency.exponentialRampToValueAtTime(960, now + 0.32);
+        overtone.frequency.exponentialRampToValueAtTime(660, now + 0.9);
+
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.75, now + 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+
+        osc.connect(gain);
+        overtone.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + 0.96);
+        overtone.stop(now + 0.96);
+      } else if (animal.startsWith('bird')) {
+        // High soaring bird trill / chirp
+        [0, 0.14].forEach((offset, i) => {
+          const t = now + offset;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(i === 0 ? 920 : 1120, t);
+          osc.frequency.exponentialRampToValueAtTime(1480, t + 0.08);
+          osc.frequency.exponentialRampToValueAtTime(860, t + 0.16);
+          gain.gain.setValueAtTime(0.01, t);
+          gain.gain.linearRampToValueAtTime(0.75, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 0.19);
+        });
+      } else if (animal.startsWith('god')) {
+        // Mythic divine thunder & golden harmonic chord
+        [110, 440, 554.37, 659.25].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          if (idx === 0) osc.frequency.exponentialRampToValueAtTime(65, now + 0.65);
+          gain.gain.setValueAtTime(0.01, now);
+          gain.gain.linearRampToValueAtTime(idx === 0 ? 0.6 : 0.35, now + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + 0.75);
+        });
+      } else if (animal.startsWith('hero')) {
+        // Superhero repulsor energy blast + chime
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(1250, now + 0.25);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.52);
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.75, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.58);
+      } else if (animal.startsWith('mecha')) {
+        // Metallic Transformer transformation sweep
+        [0, 0.12, 0.24].forEach((offset, idx) => {
+          const t = now + offset;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          const fStart = [420, 190, 560][idx];
+          const fEnd = [180, 480, 260][idx];
+          osc.frequency.setValueAtTime(fStart, t);
+          osc.frequency.exponentialRampToValueAtTime(fEnd, t + 0.11);
+          gain.gain.setValueAtTime(0.01, t);
+          gain.gain.linearRampToValueAtTime(0.55, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          osc.connect(gain);
+          gain.connect(masterGain);
+          osc.start(t);
+          osc.stop(t + 0.13);
+        });
+      }
+    } catch (e) {
+      console.warn('Audio animal sound error:', e);
+    }
+  }
 }
 
 export const slotAudio = new SlotAudio();

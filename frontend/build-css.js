@@ -19,7 +19,8 @@ async function buildCSS() {
     sources: [
       { base: path.resolve(__dirname, 'app'), pattern: '**/*.{js,jsx,ts,tsx}', negated: false },
       { base: path.resolve(__dirname, 'components'), pattern: '**/*.{js,jsx,ts,tsx}', negated: false },
-      { base: path.resolve(__dirname, 'context'), pattern: '**/*.{js,jsx,ts,tsx}', negated: false }
+      { base: path.resolve(__dirname, 'context'), pattern: '**/*.{js,jsx,ts,tsx}', negated: false },
+      { base: path.resolve(__dirname, 'lib'), pattern: '**/*.{js,jsx,ts,tsx}', negated: false }
     ]
   });
 

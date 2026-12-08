@@ -403,3 +403,73 @@ export function calculateBankrollReserve(maxBet = 5000, dailySpins = 20000, play
     totalRequired
   };
 }
+
+/**
+ * Daily Win Feasibility System (Spec Requirement 12)
+ * Feasibility of winning changes by day of the week or via Owner setting.
+ */
+export const DAILY_FEASIBILITY_SCHEDULE = {
+  Sunday: { dayIndex: 0, baseRtp: 90.0, description: 'Sunday Super Spin (High Feasibility)', volatilityFactor: 1.05 },
+  Monday: { dayIndex: 1, baseRtp: 78.0, description: 'Monday Conservative (Standard Low)', volatilityFactor: 0.95 },
+  Tuesday: { dayIndex: 2, baseRtp: 82.0, description: 'Tuesday Steady (Balanced Feasibility)', volatilityFactor: 1.0 },
+  Wednesday: { dayIndex: 3, baseRtp: 85.0, description: 'Wednesday Prime (Certified 85%)', volatilityFactor: 1.0 },
+  Thursday: { dayIndex: 4, baseRtp: 88.0, description: 'Thursday Boost (Enhanced Feasibility)', volatilityFactor: 1.02 },
+  Friday: { dayIndex: 5, baseRtp: 92.0, description: 'Friday Fiesta (High Weekend Boost)', volatilityFactor: 1.08 },
+  Saturday: { dayIndex: 6, baseRtp: 95.0, description: 'Mega Saturday Jackpot (Peak Feasibility)', volatilityFactor: 1.12 }
+};
+
+export function getTodayDayName() {
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const todayIndex = new Date().getDay();
+  return days[todayIndex];
+}
+
+export function getDefaultDailyFeasibility(dayName = getTodayDayName()) {
+  return DAILY_FEASIBILITY_SCHEDULE[dayName] || DAILY_FEASIBILITY_SCHEDULE.Wednesday;
+}
+
+/**
+ * Owner 30% Direct Cut & 70% Revolving Prize Pool (Spec Section 5.1)
+ * - 30% of every bet directly goes to the Owner's Account (Platform Margin).
+ * - 70% of every bet revolves inside the Player Payout Pool for user winnings & losses.
+ */
+export function splitBetForOwnerAndPool(betAmount) {
+  const bet = Math.max(0, Number(betAmount) || 0);
+  const ownerCut = Math.round(bet * 0.30);
+  const poolCut = bet - ownerCut;
+  return {
+    ownerCut, // 30% directly to Owner Account
+    poolCut   // 70% to Player Payout Pool
+  };
+}
+
+/**
+ * Turnover / Wagering Requirement Checker (Spec Requirements 14 & 15)
+ * Withdrawal unlocked only when user has spun 100% of their initially inserted amount.
+ */
+export function calculateTurnoverProgress(initialDeposit = 0, totalSpun = 0) {
+  const deposit = Math.max(0, Number(initialDeposit) || 0);
+  const spun = Math.max(0, Number(totalSpun) || 0);
+
+  if (deposit === 0) {
+    return {
+      isEligible: true,
+      initialDeposit: 0,
+      totalSpun: spun,
+      remainingToSpin: 0,
+      progressPct: 100
+    };
+  }
+
+  const isEligible = spun >= deposit;
+  const remainingToSpin = Math.max(0, deposit - spun);
+  const progressPct = Math.min(100, Math.round((spun / deposit) * 100));
+
+  return {
+    isEligible,
+    initialDeposit: deposit,
+    totalSpun: spun,
+    remainingToSpin,
+    progressPct
+  };
+}
