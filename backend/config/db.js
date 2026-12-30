@@ -13,7 +13,7 @@ async function connectDB() {
       serverSelectionTimeoutMS: 5000
     });
     isConnected = true;
-    console.log(`[Pawgame DB] Connected to MongoDB at ${uri}`);
+    console.log(`[Pawgame DB] Connected to MongoDB (db: ${mongoose.connection.name})`);
     return mongoose.connection;
   } catch (err) {
     isConnected = false;
