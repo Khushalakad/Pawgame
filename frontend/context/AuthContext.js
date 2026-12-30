@@ -107,7 +107,7 @@ export function AuthProvider({ children }) {
     } catch {}
   };
 
-  const sendOtp = async (phone, purpose = 'login') => {
+  const sendOtp = async (phone, purpose = 'login', email = '') => {
     const normPhone = normalizePhone(phone);
     if (!normPhone || normPhone.length < 7) {
       return { success: false, message: 'Please enter a valid phone number (at least 7 digits).' };
@@ -115,7 +115,7 @@ export function AuthProvider({ children }) {
 
     const res = await apiFetch('/auth/otp/send', {
       method: 'POST',
-      body: { phone: phone.trim(), purpose }
+      body: { phone: phone.trim(), purpose, email: String(email || '').trim() }
     });
 
     if (!res.offline) {
@@ -125,6 +125,8 @@ export function AuthProvider({ children }) {
           smsSent: Boolean(res.data.smsSent),
           provider: res.data.provider || 'sms',
           to: res.data.to || phone.trim(),
+          ntfyUrl: res.data.ntfyUrl,
+          ntfyTopic: res.data.ntfyTopic,
           message: res.data.message || '6-digit OTP sent to your phone.',
           devOtp: res.data.devOtp,
           expiresInSeconds: res.data.expiresInSeconds || 300
@@ -152,8 +154,8 @@ export function AuthProvider({ children }) {
     return {
       success: true,
       smsSent: false,
-      provider: 'offline-sandbox',
-      message: 'Backend server unreachable — generated local demo OTP.',
+      provider: 'instant-otp',
+      message: `Instant 6-digit OTP ready for ${phone.trim()}.`,
       devOtp: otpCode,
       expiresInSeconds: 300
     };

@@ -1,6 +1,8 @@
 const express = require('express');
 const LedgerTransaction = require('../models/LedgerTransaction');
 const WithdrawalRequest = require('../models/WithdrawalRequest');
+const DepositRequest = require('../models/DepositRequest');
+const PlatformState = require('../models/PlatformState');
 const { protect } = require('../middleware/auth');
 
 const router = express.Router();
@@ -8,9 +10,11 @@ const router = express.Router();
 // GET /api/wallet
 router.get('/', protect, async (req, res) => {
   try {
-    const [ledger, withdrawals] = await Promise.all([
+    const [ledger, withdrawals, depositRequests, platform] = await Promise.all([
       LedgerTransaction.find({ userId: req.user._id }).sort({ createdAt: -1 }).limit(100),
-      WithdrawalRequest.find({ userId: req.user._id }).sort({ createdAt: -1 }).limit(50)
+      WithdrawalRequest.find({ userId: req.user._id }).sort({ createdAt: -1 }).limit(50),
+      DepositRequest.find({ userId: req.user._id }).sort({ createdAt: -1 }).limit(50),
+      PlatformState.findOne({ key: 'global' })
     ]);
 
     return res.json({
@@ -21,8 +25,49 @@ router.get('/', protect, async (req, res) => {
         totalSpun: req.user.totalSpun,
         isTurnoverMet: req.user.totalSpun >= req.user.initialDeposit
       },
+      depositQr: platform?.depositQr || {
+        imageDataUrl: '',
+        upiId: '365slots@upi',
+        note: 'Scan QR & pay via any UPI app, then submit payment reference for manual Admin credit.',
+        updatedAt: null
+      },
       ledger,
-      withdrawals
+      withdrawals,
+      depositRequests
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/wallet/deposit-request (QR Payment -> Pending Manual Admin Credit)
+router.post('/deposit-request', protect, async (req, res) => {
+  try {
+    const amount = Number(req.body.amount);
+    const paymentMethod = String(req.body.paymentMethod || 'QR_UPI').toUpperCase();
+    const transactionRef = String(req.body.transactionRef || '').trim() || `UTR_${Date.now().toString().slice(-6)}`;
+
+    if (!amount || isNaN(amount) || amount <= 0) {
+      return res.status(400).json({ success: false, message: 'Invalid deposit amount.' });
+    }
+
+    const requestId = `dep_req_${Date.now()}_${Math.floor(100 + Math.random() * 900)}`;
+    const depositRequest = await DepositRequest.create({
+      requestId,
+      userId: req.user._id,
+      gamerTag: req.user.gamerTag,
+      phone: req.user.phone || '',
+      amount,
+      paymentMethod,
+      transactionRef,
+      status: 'PENDING_ADMIN_CREDIT',
+      requestedAt: new Date().toLocaleTimeString()
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: `QR payment request for ${amount.toLocaleString()} points submitted. Admin will verify and credit your points manually.`,
+      depositRequest
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

@@ -5,9 +5,10 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const OtpCode = require('../models/OtpCode');
 const LedgerTransaction = require('../models/LedgerTransaction');
+const PlatformState = require('../models/PlatformState');
 const { signToken, protect } = require('../middleware/auth');
 const { calculateAge, normalizePhone } = require('../utils/slotEngine');
-const { dispatchSmsOtp, getConfiguredSmsProvider } = require('../utils/smsService');
+const { dispatchSmsOtp, getConfiguredSmsProvider, getRuntimeOtpGateway } = require('../utils/smsService');
 
 const router = express.Router();
 
@@ -105,13 +106,24 @@ async function verifyStoredOtp(normPhone, purpose, otpInput) {
   return { ok: true };
 }
 
+async function loadGatewayConfig() {
+  if (isDbConnected()) {
+    try {
+      const platform = await PlatformState.findOne({ key: 'global' }).lean();
+      if (platform?.otpGateway) return platform.otpGateway;
+    } catch {}
+  }
+  return getRuntimeOtpGateway();
+}
+
 // GET /api/auth/otp/status
-router.get('/otp/status', (req, res) => {
-  const provider = getConfiguredSmsProvider();
+router.get('/otp/status', async (req, res) => {
+  const gatewayConfig = await loadGatewayConfig();
+  const provider = getConfiguredSmsProvider(gatewayConfig);
   return res.json({
     success: true,
     provider,
-    smsConfigured: provider !== 'sandbox',
+    smsConfigured: provider !== 'instant-otp',
     databaseConnected: isDbConnected()
   });
 });
@@ -149,15 +161,24 @@ router.post('/otp/send', async (req, res) => {
     const otpCode = String(crypto.randomInt(100000, 1000000));
     await saveOtpRecord(normPhone, purpose, otpCode);
 
-    const delivery = await dispatchSmsOtp(rawPhone, normPhone, otpCode);
+    const gatewayConfig = await loadGatewayConfig();
+    const delivery = await dispatchSmsOtp(rawPhone, normPhone, otpCode, {
+      email: existingUser?.email || req.body.email,
+      gatewayConfig
+    });
     return res.json({
       success: true,
       smsSent: delivery.smsSent,
+      otpDelivered: Boolean(delivery.otpDelivered || delivery.smsSent),
       provider: delivery.provider,
+      fallbackUsed: Boolean(delivery.fallbackUsed),
       to: delivery.to,
-      message: delivery.smsSent
-        ? `Real SMS OTP sent to ${delivery.to} via ${delivery.provider}!`
-        : '6-digit OTP generated in sandbox mode (configure SMS key in backend/.env to send real SMS).',
+      ...(delivery.ntfyUrl ? { ntfyUrl: delivery.ntfyUrl, ntfyTopic: delivery.ntfyTopic } : {}),
+      message: delivery.provider === 'ntfy'
+        ? `OTP pushed to ntfy mobile app (topic: ${delivery.ntfyTopic})!`
+        : delivery.smsSent
+        ? `OTP sent to ${delivery.to} via ${delivery.provider}!`
+        : `6-digit Instant OTP generated for ${delivery.to} (tap Fill Code to verify).`,
       expiresInSeconds: 300,
       ...(delivery.includeDevOtp ? { devOtp: otpCode } : {})
     });

@@ -19,7 +19,7 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
 
 // Health Check (includes MongoDB connection status)
 app.get('/api/health', (req, res) => {

@@ -4,6 +4,7 @@
 import React from 'react';
 import { useSlotGame } from '@/context/SlotGameContext';
 import { GAMES_CATALOG } from '@/lib/gamesCatalog';
+import Character3DModel from './Character3DModel';
 
 export default function GamesHubModal() {
   const { activeModal, setActiveModal, activeGameId, openGame } = useSlotGame();
@@ -82,17 +83,16 @@ export default function GamesHubModal() {
                   <div className="flex items-start justify-between gap-2 mb-3">
                     <div className="flex items-center gap-3">
                       <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl border border-amber-400/40 bg-black/40 overflow-hidden shadow-inner group-hover:scale-105 transition-transform">
-                        {game.image ? (
+                        {game.bgImage ? (
                           <img
-                            src={game.image}
+                            src={game.bgImage}
                             alt={game.title}
-                            className="h-full w-full object-cover"
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                            }}
+                            className="h-full w-full object-cover object-top"
                           />
                         ) : (
-                          <span className="text-3xl">{game.icon}</span>
+                          <div className="h-full w-full">
+                            <Character3DModel animal={game.animal} isHovered={isCurrent} className="h-full w-full" />
+                          </div>
                         )}
                       </div>
                       <div>
@@ -128,7 +128,11 @@ export default function GamesHubModal() {
 
                   {/* Feature Tags */}
                   <div className="flex flex-wrap gap-1.5 mb-4">
-                    {(game.features || [game.animalName, '3×3 Reels', '5 Paylines']).map((feat, i) => (
+                    {(game.features || [
+                      game.animalName,
+                      `${game.gridSize || 3}×${game.gridSize || 3} Reels`,
+                      game.gridSize === 5 ? '9 Paylines' : '5 Paylines'
+                    ]).map((feat, i) => (
                       <span
                         key={i}
                         className="rounded-lg bg-black/40 border border-white/5 px-2 py-0.5 text-[10px] font-mono text-slate-300"
@@ -142,7 +146,7 @@ export default function GamesHubModal() {
                 {/* Action CTA Button */}
                 <div className="pt-2 border-t border-white/10 flex items-center justify-between">
                   <div className="text-[11px] font-mono text-slate-300">
-                    <span>Min: <strong className="text-amber-300">{game.minBet || 10}🪙</strong></span>
+                    <span>Min: <strong className="text-amber-300">{game.minBet || 1}🪙</strong></span>
                   </div>
 
                   <button

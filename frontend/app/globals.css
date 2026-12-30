@@ -452,5 +452,139 @@ body {
   animation: cardParticleDrift 3.6s ease-in-out infinite;
 }
 
+/* Fiery HOT Badge & Ease-In-Out Flame Animations */
+@keyframes hotTagEase {
+  0%, 100% {
+    transform: scale(1) translateY(0px) rotate(-2deg);
+    filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.85));
+  }
+  50% {
+    transform: scale(1.1) translateY(-2px) rotate(2deg);
+    filter: drop-shadow(0 0 14px rgba(251, 191, 36, 1));
+  }
+}
+.animate-hot-tag {
+  animation: hotTagEase 1.7s ease-in-out infinite;
+}
+
+@keyframes fireFlickerMain {
+  0%, 100% {
+    transform: scaleY(1) scaleX(1) skewX(-3deg);
+    opacity: 0.94;
+  }
+  35% {
+    transform: scaleY(1.14) scaleX(0.95) skewX(4deg);
+    opacity: 1;
+  }
+  70% {
+    transform: scaleY(0.92) scaleX(1.06) skewX(-5deg);
+    opacity: 0.88;
+  }
+}
+.animate-fire-flicker {
+  animation: fireFlickerMain 0.95s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+@keyframes fireInnerGlow {
+  0%, 100% {
+    transform: scaleY(0.95) scaleX(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scaleY(1.18) scaleX(0.92);
+    opacity: 1;
+  }
+}
+.animate-fire-inner {
+  animation: fireInnerGlow 0.7s ease-in-out infinite alternate;
+  transform-origin: bottom center;
+}
+
+@keyframes emberFloatUp {
+  0% {
+    transform: translateY(4px) translateX(0px) scale(0.7);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(-18px) translateX(5px) scale(0.25);
+    opacity: 0;
+  }
+}
+.animate-ember-rise {
+  animation: emberFloatUp 1.5s ease-in-out infinite;
+}
+
+/* Scenic Temple / Mandir Birds Flying & Sky Motion */
+@keyframes birdFlightAcross {
+  0% {
+    transform: translate3d(-40px, 8px, 0) scale(0.85);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.92;
+  }
+  50% {
+    transform: translate3d(185px, -10px, 0) scale(1);
+    opacity: 0.95;
+  }
+  88% {
+    opacity: 0.88;
+  }
+  100% {
+    transform: translate3d(440px, 4px, 0) scale(0.78);
+    opacity: 0;
+  }
+}
+.animate-bird-across {
+  animation: birdFlightAcross 11s ease-in-out infinite;
+}
+
+@keyframes birdWingBeat {
+  0%, 100% {
+    transform: scaleY(1) rotate(-4deg);
+  }
+  50% {
+    transform: scaleY(-0.65) rotate(6deg);
+  }
+}
+.animate-bird-wings {
+  animation: birdWingBeat 0.48s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes cloudDriftSlow {
+  0%, 100% {
+    transform: translateX(-8px);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateX(12px);
+    opacity: 0.72;
+  }
+}
+.animate-cloud-drift {
+  animation: cloudDriftSlow 7s ease-in-out infinite;
+}
+
+@keyframes templeSunRays {
+  0%, 100% {
+    transform: rotate(-3deg) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: rotate(3deg) scale(1.06);
+    opacity: 0.82;
+  }
+}
+.animate-temple-rays {
+  animation: templeSunRays 5.5s ease-in-out infinite;
+  transform-origin: center center;
+}
+
+
 
 

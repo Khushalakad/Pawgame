@@ -55,7 +55,8 @@ export default function Card3D({
   };
 
   const hasCustomBg = className.includes('bg-') || Boolean(customStyle?.background);
-  const hasCustomBorder = className.includes('border-') || Boolean(customStyle?.borderColor);
+  const noBorder = className.includes('border-0') || className.includes('border-none');
+  const hasCustomBorder = noBorder || className.includes('border-') || Boolean(customStyle?.borderColor);
 
   return (
     <div
@@ -63,13 +64,15 @@ export default function Card3D({
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={customStyle ? { ...customStyle, ...style } : style}
-      className={`relative ${overflowHidden ? 'overflow-hidden' : ''} rounded-[26px] border-2 ${
-        hasCustomBorder ? '' : 'border-amber-400/50'
-      } ${hasCustomBg ? '' : 'bg-[#003c3b]/90'} backdrop-blur-xl shadow-2xl transition-all ${className}`}
+      className={`relative ${overflowHidden ? 'overflow-hidden' : ''} rounded-[26px] ${
+        noBorder ? '' : 'border-2'
+      } ${hasCustomBorder ? '' : 'border-amber-400/50'} ${
+        hasCustomBg ? '' : 'bg-[#003c3b]/90 backdrop-blur-xl'
+      } shadow-2xl transition-all ${className}`}
     >
       {/* 567SLOTS Golden Specular Glare Layer */}
       <div
-        className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-300"
+        className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] transition-opacity duration-300"
         style={{
           background: `radial-gradient(circle 340px at ${glarePos.x}% ${glarePos.y}%, rgba(251, 191, 36, ${glarePos.opacity * 0.85}), transparent 70%)`
         }}

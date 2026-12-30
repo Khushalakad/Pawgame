@@ -337,8 +337,8 @@ class SlotAudio {
           osc.start(now);
           osc.stop(now + 0.75);
         });
-      } else if (animal.startsWith('hero')) {
-        // Superhero repulsor energy blast + chime
+      } else if (animal.startsWith('hero') || animal.startsWith('cartoon')) {
+        // Superhero / Cartoon arcade powerup burst + chime
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sawtooth';

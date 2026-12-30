@@ -35,7 +35,7 @@ export default function PaytableModal() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-5">
           <div className="p-3 rounded-xl border border-amber-400/30 bg-slate-900/60 flex items-center gap-3">
             <div className="w-10 h-10 shrink-0">
-              <PinataSymbolIcon symbol="WILD" />
+              <PinataSymbolIcon symbol="WILD" game={currentGame} />
             </div>
             <div>
               <div className="font-bold text-amber-300">WILD Symbol</div>
@@ -44,7 +44,7 @@ export default function PaytableModal() {
           </div>
           <div className="p-3 rounded-xl border border-cyan-400/30 bg-slate-900/60 flex items-center gap-3">
             <div className="w-10 h-10 shrink-0">
-              <PinataSymbolIcon symbol="SCATTER" />
+              <PinataSymbolIcon symbol="SCATTER" game={currentGame} />
             </div>
             <div>
               <div className="font-bold text-cyan-300">SCATTER Bonus</div>
@@ -66,7 +66,7 @@ export default function PaytableModal() {
                 <tr key={row.id} className="hover:bg-white/[0.04]">
                   <td className="py-2 px-3 font-sans font-bold text-white flex items-center gap-2.5">
                     <div className="w-7 h-7 shrink-0">
-                      <PinataSymbolIcon symbol={row.id} />
+                      <PinataSymbolIcon symbol={row.id} game={currentGame} />
                     </div>
                     <span>{row.label}</span>
                   </td>

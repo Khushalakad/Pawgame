@@ -13,6 +13,8 @@ import {
   calculateBankrollReserve,
   DAILY_FEASIBILITY_SCHEDULE,
   getTodayDayName,
+  getTodayDateString,
+  normalizeDateList,
   getDefaultDailyFeasibility,
   splitBetForOwnerAndPool,
   calculateTurnoverProgress,
@@ -46,8 +48,8 @@ const DEFAULT_GAME_TABLES = GAMES_CATALOG.map((game, idx) => {
     gameName: game.displayName,
     tableCode: game.tableCode,
     mode: `${game.animalName} · ${game.gameType || 'Spin-Based'} 3×3`,
-    minBet: game.minBet || 10,
-    maxBet: game.maxBet || 5000,
+    minBet: game.minBet || 1,
+    maxBet: game.maxBet || 100,
     activePlayers: metrics.activePlayers,
     totalSpins: metrics.totalSpins,
     totalWagered: metrics.totalWagered,
@@ -134,7 +136,7 @@ export function SlotGameProvider({ children }) {
 
   // 2. Core Wallet & Bet State
   const [balance, setBalance] = useState(245500);
-  const [bet, setBet] = useState(100);
+  const [bet, setBet] = useState(1);
   const [lastWin, setLastWin] = useState(0);
   const [lastSpinId, setLastSpinId] = useState('#8F2A-91C');
   const [lastSpinResult, setLastSpinResult] = useState(null);
@@ -254,6 +256,9 @@ export function SlotGameProvider({ children }) {
     const def = getDefaultDailyFeasibility(todayName);
     return {
       day: todayName,
+      todayDate: getTodayDateString(),
+      noWinDates: [],
+      isNoWinToday: false,
       baseRtp: def.baseRtp,
       customRtp: null,
       effectiveRtp: def.baseRtp,
@@ -264,6 +269,31 @@ export function SlotGameProvider({ children }) {
 
   // 15. Withdrawal Queue with Owner Approval (Spec Requirement 15)
   const [withdrawals, setWithdrawals] = useState([]);
+
+  // 15b. Admin Uploaded Deposit QR & Manual QR Deposit Approval Queue (Spec Section 4.1)
+  const [depositQr, setDepositQr] = useState({
+    imageDataUrl: '',
+    upiId: '365slots@upi',
+    note: 'Scan QR & pay via any UPI app, then submit payment reference for manual Admin credit.',
+    updatedAt: null
+  });
+  const [depositRequests, setDepositRequests] = useState([]);
+
+  // 15c. Admin Free Mobile OTP Gateway Config
+  const [otpGateway, setOtpGateway] = useState({
+    activeProvider: 'auto',
+    effectiveProvider: 'instant-otp',
+    textbeeApiKey: '',
+    textbeeDeviceId: '',
+    httpsmsApiKey: '',
+    httpsmsFrom: '',
+    ntfyTopic: '',
+    telegramBotToken: '',
+    telegramChatId: '',
+    fast2smsApiKey: '',
+    textbeltKey: '',
+    updatedAt: null
+  });
 
   // 16. Admin Users Directory (Users for Game & Points Table)
   const [usersDirectory, setUsersDirectory] = useState([
@@ -418,12 +448,14 @@ export function SlotGameProvider({ children }) {
         if (savedFeasibility) {
           const parsedF = JSON.parse(savedFeasibility);
           const todayName = getTodayDayName();
+          const savedNoWinDates = normalizeDateList(parsedF?.noWinDates);
           if (parsedF.day === todayName) {
-            setDailyFeasibility(parsedF);
+            setDailyFeasibility({ ...parsedF, noWinDates: savedNoWinDates });
           } else {
             const todayDef = loadedSchedule[todayName] || getDefaultDailyFeasibility(todayName);
             setDailyFeasibility({
               day: todayName,
+              noWinDates: savedNoWinDates,
               baseRtp: todayDef.baseRtp,
               customRtp: null,
               effectiveRtp: todayDef.baseRtp,
@@ -451,6 +483,16 @@ export function SlotGameProvider({ children }) {
         const savedWithdrawals = localStorage.getItem('pawgame_withdrawals');
         if (savedWithdrawals) {
           setWithdrawals(JSON.parse(savedWithdrawals));
+        }
+
+        const savedDepositQr = localStorage.getItem('pawgame_deposit_qr');
+        if (savedDepositQr) {
+          setDepositQr(JSON.parse(savedDepositQr));
+        }
+
+        const savedDepositRequests = localStorage.getItem('pawgame_deposit_requests');
+        if (savedDepositRequests) {
+          setDepositRequests(JSON.parse(savedDepositRequests));
         }
 
         const savedUsersDir = localStorage.getItem('pawgame_users_directory');
@@ -592,6 +634,20 @@ export function SlotGameProvider({ children }) {
     } catch {}
   }, [freeSpinsQuantity]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem('pawgame_deposit_qr', JSON.stringify(depositQr));
+    } catch {}
+  }, [depositQr]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem('pawgame_deposit_requests', JSON.stringify(depositRequests));
+    } catch {}
+  }, [depositRequests]);
+
   // Hydrate live state from Node + MongoDB backend when online
   const syncFromBackend = useCallback(async () => {
     const isRealToken = token && !token.startsWith('mock_token_');
@@ -634,6 +690,12 @@ export function SlotGameProvider({ children }) {
       if (Array.isArray(d.withdrawals)) {
         setWithdrawals(d.withdrawals.map((w) => ({ ...w, id: w.requestId || w._id })));
       }
+      if (d.depositQr) {
+        setDepositQr((prev) => ({ ...prev, ...d.depositQr }));
+      }
+      if (Array.isArray(d.depositRequests)) {
+        setDepositRequests(d.depositRequests.map((r) => ({ ...r, id: r.requestId || r._id })));
+      }
     }
 
     if (isRealToken && user?.role === 'Admin') {
@@ -651,12 +713,21 @@ export function SlotGameProvider({ children }) {
         if (Array.isArray(ad.withdrawals)) {
           setWithdrawals(ad.withdrawals.map((w) => ({ ...w, id: w.requestId || w._id })));
         }
+        if (Array.isArray(ad.depositRequests)) {
+          setDepositRequests(ad.depositRequests.map((r) => ({ ...r, id: r.requestId || r._id })));
+        }
         if (ad.platformState) {
           if (ad.platformState.ownerVault) setOwnerVault(ad.platformState.ownerVault);
           if (ad.platformState.revolvingPool) setRevolvingPool(ad.platformState.revolvingPool);
           if (ad.platformState.dailySchedule) setDailySchedule(ad.platformState.dailySchedule);
           if (ad.platformState.dailyFeasibility) {
             setDailyFeasibility((prev) => ({ ...prev, ...ad.platformState.dailyFeasibility }));
+          }
+          if (ad.platformState.depositQr) {
+            setDepositQr((prev) => ({ ...prev, ...ad.platformState.depositQr }));
+          }
+          if (ad.platformState.otpGateway) {
+            setOtpGateway((prev) => ({ ...prev, ...ad.platformState.otpGateway }));
           }
           if (typeof ad.platformState.freeSpinsQuantity === 'number') {
             setFreeSpinsQuantity(ad.platformState.freeSpinsQuantity);
@@ -726,10 +797,17 @@ export function SlotGameProvider({ children }) {
     setSoundMuted(muted);
   };
 
-  // Bet step adjustments
+  // Bet step adjustments along ALLOWED_BETS ladder [1..100]
   const changeBet = (delta) => {
     if (isSpinning) return;
-    const currentIndex = ALLOWED_BETS.indexOf(bet);
+    let currentIndex = ALLOWED_BETS.indexOf(bet);
+    if (currentIndex === -1) {
+      currentIndex = ALLOWED_BETS.reduce(
+        (bestIdx, amt, idx) =>
+          Math.abs(amt - bet) < Math.abs(ALLOWED_BETS[bestIdx] - bet) ? idx : bestIdx,
+        0
+      );
+    }
     let nextIndex = currentIndex + delta;
     if (nextIndex < 0) nextIndex = 0;
     if (nextIndex >= ALLOWED_BETS.length) nextIndex = ALLOWED_BETS.length - 1;
@@ -963,7 +1041,11 @@ export function SlotGameProvider({ children }) {
     processBetHouseSplit(bet);
 
     // Cryptographic server-authoritative outcome before animation starts
-    const result = executeSpin(bet, gameVersion);
+    const todayBlocked = normalizeDateList(dailyFeasibility.noWinDates).includes(getTodayDateString());
+    const rawResult = executeSpin(bet, gameVersion);
+    const result = todayBlocked
+      ? { ...rawResult, win: 0, isWin: false, multiplier: 1, winPattern: 'No win' }
+      : rawResult;
     setLastSpinId(result.spinId);
     setLastSpinResult(result);
 
@@ -978,7 +1060,7 @@ export function SlotGameProvider({ children }) {
     };
 
     return { result, debitTx, balAfterBet };
-  }, [user, balance, bet, isSpinning, limits, gameVersion, refillBalance, processBetHouseSplit, setActiveModal]);
+  }, [user, balance, bet, isSpinning, limits, gameVersion, dailyFeasibility.noWinDates, refillBalance, processBetHouseSplit, setActiveModal]);
 
   /**
    * 2. Complete Spin: Called when reel animation finishes.
@@ -1120,6 +1202,17 @@ export function SlotGameProvider({ children }) {
     return res.data;
   }, [token]);
 
+  const executeServerCardPlay = useCallback(async ({ betAmount, gameId, tableCode, action = 'play', choice = '', holds = [], handToken = null }) => {
+    if (!token || token.startsWith('mock_token_')) return null;
+    const res = await apiFetch('/game/card-play', {
+      method: 'POST',
+      token,
+      body: { bet: betAmount, gameId, tableCode, action, choice, holds, handToken }
+    });
+    if (res.offline || !res.ok || !res.data?.success) return null;
+    return res.data;
+  }, [token]);
+
   const applyServerSpinResult = useCallback((data, betAmount, isFreeSpin) => {
     if (!data) return;
     if (!isFreeSpin) {
@@ -1197,6 +1290,61 @@ export function SlotGameProvider({ children }) {
     }
   }, [token]);
 
+  const isNoWinToday = useMemo(() => {
+    const todayDate = getTodayDateString();
+    return normalizeDateList(dailyFeasibility.noWinDates).includes(todayDate);
+  }, [dailyFeasibility.noWinDates]);
+
+  const updateNoWinDates = useCallback((action, dateStr) => {
+    let nextDates = [];
+    setDailyFeasibility((prev) => {
+      const current = normalizeDateList(prev?.noWinDates);
+      if (action === 'add' && dateStr) {
+        nextDates = normalizeDateList([...current, dateStr]);
+      } else if (action === 'remove' && dateStr) {
+        nextDates = current.filter((d) => d !== String(dateStr).trim());
+      } else if (action === 'clear') {
+        nextDates = [];
+      } else {
+        nextDates = current;
+      }
+      const todayDate = getTodayDateString();
+      return {
+        ...prev,
+        todayDate,
+        noWinDates: nextDates,
+        isNoWinToday: nextDates.includes(todayDate)
+      };
+    });
+
+    if (token && !token.startsWith('mock_token_')) {
+      apiFetch('/admin/settings/no-win-dates', {
+        method: 'PATCH',
+        token,
+        body: { action, date: dateStr }
+      }).then((res) => {
+        if (res.ok && res.data?.dailyFeasibility) {
+          setDailyFeasibility((prev) => ({ ...prev, ...res.data.dailyFeasibility }));
+        }
+      });
+    }
+  }, [token]);
+
+  const addNoWinDate = useCallback((dateStr) => {
+    const normalized = normalizeDateList([dateStr]);
+    if (normalized.length === 0) return false;
+    updateNoWinDates('add', normalized[0]);
+    return true;
+  }, [updateNoWinDates]);
+
+  const removeNoWinDate = useCallback((dateStr) => {
+    updateNoWinDates('remove', dateStr);
+  }, [updateNoWinDates]);
+
+  const clearNoWinDates = useCallback(() => {
+    updateNoWinDates('clear');
+  }, [updateNoWinDates]);
+
   /**
    * Simulate 5 concurrent players spinning in a day (Requirement 13):
    * 20% of every bet goes directly to Owner's Account; 80% revolves across all 5 users' wins & losses.
@@ -1215,9 +1363,9 @@ export function SlotGameProvider({ children }) {
       totalOwnerAdd += ownerCut;
       totalPoolAdd += poolCut;
 
-      // Win chance scaled by today's feasibility
-      const winChance = Math.max(0.15, Math.min(0.65, (dailyFeasibility.effectiveRtp || 85) / 170));
-      const didWin = Math.random() < winChance;
+      // Win chance scaled by today's feasibility (0% when No-Win Date is active)
+      const winChance = isNoWinToday ? 0 : Math.max(0.15, Math.min(0.65, (dailyFeasibility.effectiveRtp || 85) / 170));
+      const didWin = !isNoWinToday && Math.random() < winChance;
       const winAmt = didWin ? Math.round(betAmt * (1 + Math.random() * 1.6)) : 0;
       totalWinsAdd += winAmt;
 
@@ -1266,7 +1414,7 @@ export function SlotGameProvider({ children }) {
       success: true,
       msg: `5-user round: +${formatCoins(totalOwnerAdd)} (30%) to Owner Vault, +${formatCoins(totalPoolAdd)} (70%) to Revolving Pool, ${formatCoins(totalWinsAdd)} paid in wins.`
     };
-  }, [usersDirectory, dailyFeasibility.effectiveRtp, token, syncFromBackend]);
+  }, [usersDirectory, dailyFeasibility.effectiveRtp, isNoWinToday, token, syncFromBackend]);
 
   /**
    * Process Client Payment & Award Points (Requirement 11)
@@ -1539,6 +1687,252 @@ export function SlotGameProvider({ children }) {
   }, [withdrawals, balance, token, syncFromBackend]);
 
   /**
+   * Admin Payment QR Upload & Manual QR Deposit Approval (Spec Section 4.1)
+   */
+  const updateDepositQr = useCallback(async ({ imageDataUrl, upiId, note }) => {
+    const nextQr = {
+      imageDataUrl: typeof imageDataUrl === 'string' ? imageDataUrl : depositQr.imageDataUrl,
+      upiId: typeof upiId === 'string' ? upiId.trim() : depositQr.upiId,
+      note: typeof note === 'string' ? note.trim() : depositQr.note,
+      updatedAt: new Date().toLocaleString()
+    };
+    setDepositQr(nextQr);
+
+    if (token && !token.startsWith('mock_token_')) {
+      const res = await apiFetch('/admin/settings/deposit-qr', {
+        method: 'PATCH',
+        token,
+        body: nextQr
+      });
+      if (res.ok && res.data?.depositQr) {
+        setDepositQr(res.data.depositQr);
+      } else if (!res.ok) {
+        return { success: false, msg: res.data?.message || 'Failed to save QR settings to server.' };
+      }
+    }
+    return { success: true, msg: 'Payment QR code saved! Players will now see this QR when adding money.' };
+  }, [depositQr, token]);
+
+  const submitQrDepositRequest = useCallback(async ({ amount, paymentMethod = 'QR_UPI', transactionRef = '' }) => {
+    const amt = Number(amount);
+    if (!amt || isNaN(amt) || amt <= 0) {
+      return { success: false, msg: 'Please enter a valid deposit amount.' };
+    }
+    const cleanRef = String(transactionRef || '').trim() || `UTR_${Date.now().toString().slice(-6)}`;
+    const reqId = `dep_req_${Date.now()}_${Math.floor(100 + Math.random() * 900)}`;
+
+    const localReq = {
+      id: reqId,
+      requestId: reqId,
+      userId: user?.id || null,
+      gamerTag: user?.gamerTag || 'Player',
+      phone: user?.phone || '',
+      amount: amt,
+      creditedAmount: 0,
+      paymentMethod: String(paymentMethod || 'QR_UPI').toUpperCase(),
+      transactionRef: cleanRef,
+      status: 'PENDING_ADMIN_CREDIT',
+      requestedAt: new Date().toLocaleTimeString(),
+      reviewedAt: null,
+      adminNote: ''
+    };
+
+    if (token && !token.startsWith('mock_token_')) {
+      const res = await apiFetch('/wallet/deposit-request', {
+        method: 'POST',
+        token,
+        body: { amount: amt, paymentMethod, transactionRef: cleanRef }
+      });
+      if (res.ok && res.data?.depositRequest) {
+        const srv = res.data.depositRequest;
+        const normalized = { ...srv, id: srv.requestId || srv._id };
+        setDepositRequests((prev) => [normalized, ...prev]);
+        return {
+          success: true,
+          depositRequest: normalized,
+          msg: res.data.message || `QR payment request submitted! Admin will manually credit ${formatCoins(amt)} points after verifying payment.`
+        };
+      }
+      if (!res.offline && !res.ok) {
+        return { success: false, msg: res.data?.message || 'Could not submit deposit request.' };
+      }
+    }
+
+    setDepositRequests((prev) => [localReq, ...prev]);
+    return {
+      success: true,
+      depositRequest: localReq,
+      msg: `QR payment request (${cleanRef}) submitted! Admin will verify your payment and manually credit ${formatCoins(amt)} points.`
+    };
+  }, [user, token]);
+
+  const approveDepositRequest = useCallback((requestId, customAmount, adminNote = '') => {
+    const target = depositRequests.find((r) => (r.requestId || r.id) === requestId);
+    if (!target) return { success: false, msg: 'Deposit request not found.' };
+    if (target.status !== 'PENDING_ADMIN_CREDIT') {
+      return { success: false, msg: `Deposit request is already ${target.status}.` };
+    }
+
+    const numCustom = Number(customAmount);
+    const creditAmt = !isNaN(numCustom) && numCustom > 0 ? Math.round(numCustom) : target.amount;
+    const noteText = String(adminNote || '').trim() || 'QR Payment Verified & Credited by Admin';
+
+    setDepositRequests((prev) =>
+      prev.map((r) => {
+        if ((r.requestId || r.id) === requestId) {
+          return {
+            ...r,
+            status: 'CREDITED',
+            creditedAmount: creditAmt,
+            reviewedAt: new Date().toLocaleTimeString(),
+            adminNote: noteText
+          };
+        }
+        return r;
+      })
+    );
+
+    const targetDirUser = usersDirectory.find(
+      (u) =>
+        (target.userId && String(u.id) === String(target.userId)) ||
+        (target.gamerTag && u.gamerTag === target.gamerTag)
+    );
+
+    if (targetDirUser) {
+      setUsersDirectory((prev) =>
+        prev.map((u) =>
+          u.id === targetDirUser.id
+            ? {
+                ...u,
+                points: (u.points || 0) + creditAmt,
+                initialDeposit: (u.initialDeposit || 0) + creditAmt
+              }
+            : u
+        )
+      );
+    }
+
+    if (user && (user.gamerTag === target.gamerTag || (target.userId && String(user.id) === String(target.userId)))) {
+      setBalance((prev) => prev + creditAmt);
+      setTurnover((prev) => {
+        const nextDep = prev.initialDeposit + creditAmt;
+        return {
+          ...prev,
+          initialDeposit: nextDep,
+          isTurnoverMet: prev.totalSpun >= nextDep
+        };
+      });
+    }
+
+    const balanceAfterEst = targetDirUser ? (targetDirUser.points || 0) + creditAmt : balance + creditAmt;
+    const refSuffix = target.transactionRef ? ` / ${target.transactionRef}` : '';
+    setLedger((prev) => [
+      {
+        id: `tx_${Date.now()}_qr_dep`,
+        playerName: target.gamerTag || 'Player',
+        type: 'DEPOSIT',
+        amount: creditAmt,
+        balanceAfter: balanceAfterEst,
+        ref: `QR_CREDITED (${requestId}${refSuffix})`,
+        timestamp: new Date().toLocaleTimeString()
+      },
+      ...prev
+    ]);
+
+    if (token && !token.startsWith('mock_token_')) {
+      apiFetch(`/admin/deposits/${requestId}/credit`, {
+        method: 'POST',
+        token,
+        body: { amount: creditAmt, adminNote: noteText }
+      }).then((res) => {
+        if (res.ok && res.data?.success) syncFromBackend();
+      });
+    }
+
+    return {
+      success: true,
+      msg: `Verified & manually credited ${formatCoins(creditAmt)} points to ${target.gamerTag}!`
+    };
+  }, [depositRequests, usersDirectory, user, balance, token, syncFromBackend]);
+
+  const rejectDepositRequest = useCallback((requestId, reason = 'QR Payment Not Verified') => {
+    const target = depositRequests.find((r) => (r.requestId || r.id) === requestId);
+    if (!target) return { success: false, msg: 'Deposit request not found.' };
+    if (target.status !== 'PENDING_ADMIN_CREDIT') {
+      return { success: false, msg: `Deposit request is already ${target.status}.` };
+    }
+
+    setDepositRequests((prev) =>
+      prev.map((r) => {
+        if ((r.requestId || r.id) === requestId) {
+          return {
+            ...r,
+            status: 'REJECTED',
+            reviewedAt: new Date().toLocaleTimeString(),
+            adminNote: reason
+          };
+        }
+        return r;
+      })
+    );
+
+    if (token && !token.startsWith('mock_token_')) {
+      apiFetch(`/admin/deposits/${requestId}/reject`, {
+        method: 'POST',
+        token,
+        body: { reason }
+      }).then((res) => {
+        if (res.ok && res.data?.success) syncFromBackend();
+      });
+    }
+
+    return {
+      success: true,
+      msg: `Deposit request ${requestId} rejected.`
+    };
+  }, [depositRequests, token, syncFromBackend]);
+
+  const updateOtpGateway = useCallback(async (cfg) => {
+    const next = { ...otpGateway, ...(cfg || {}), updatedAt: new Date().toLocaleString() };
+    setOtpGateway(next);
+    if (token && !token.startsWith('mock_token_')) {
+      const res = await apiFetch('/admin/settings/otp-gateway', {
+        method: 'PATCH',
+        token,
+        body: next
+      });
+      if (res.ok && res.data?.otpGateway) {
+        setOtpGateway((prev) => ({ ...prev, ...res.data.otpGateway }));
+        return { success: true, msg: res.data.message || 'Free OTP tool saved.' };
+      }
+      if (!res.offline && !res.ok) {
+        return { success: false, msg: res.data?.message || 'Failed to save OTP tool settings.' };
+      }
+    }
+    return { success: true, msg: `Free OTP tool saved (${next.activeProvider}).` };
+  }, [otpGateway, token]);
+
+  const testOtpGateway = useCallback(async (phone) => {
+    if (!token || token.startsWith('mock_token_')) {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      return {
+        success: true,
+        smsSent: false,
+        provider: otpGateway.activeProvider || 'instant-otp',
+        testOtp: code,
+        message: `Local preview OTP generated: ${code}`
+      };
+    }
+    const res = await apiFetch('/admin/settings/otp-gateway/test', {
+      method: 'POST',
+      token,
+      body: { phone }
+    });
+    if (res.ok && res.data?.success) return res.data;
+    return { success: false, message: res.data?.message || 'Failed to send test OTP.' };
+  }, [otpGateway.activeProvider, token]);
+
+  /**
    * Admin Actions: Adjust User Points, Toggle User Status/KYC, Toggle Game Table Status
    */
   const adminAdjustUserPoints = useCallback((userId, delta, reason = 'Admin Adjustment') => {
@@ -1690,6 +2084,7 @@ export function SlotGameProvider({ children }) {
         freeSpinsQuantity,
         updateFreeSpinsQuantity,
         executeServerSpin,
+        executeServerCardPlay,
         applyServerSpinResult,
         collectServerFreeSpins,
         syncFromBackend,
@@ -1711,11 +2106,26 @@ export function SlotGameProvider({ children }) {
         setTurnover,
         dailyFeasibility,
         setDailyFeasibility,
+        isNoWinToday,
+        addNoWinDate,
+        removeNoWinDate,
+        clearNoWinDates,
         dailySchedule,
         updateScheduleForDay,
         simulateMultiUserPoolRound,
         withdrawals,
         setWithdrawals,
+        depositQr,
+        setDepositQr,
+        depositRequests,
+        setDepositRequests,
+        updateDepositQr,
+        submitQrDepositRequest,
+        approveDepositRequest,
+        rejectDepositRequest,
+        otpGateway,
+        updateOtpGateway,
+        testOtpGateway,
         processBetHouseSplit,
         recordSpinPayout,
         recordPinataSpin,

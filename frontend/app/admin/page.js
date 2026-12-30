@@ -1,11 +1,12 @@
 'use client';
 
+/* eslint-disable @next/next/no-img-element */
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import CyberScene3D from '@/components/CyberScene3D';
 import { useAuth, ADMIN_DEMO_ACCOUNT } from '@/context/AuthContext';
 import { useSlotGame } from '@/context/SlotGameContext';
-import { formatCoins } from '@/lib/slotMath';
+import { formatCoins, getTodayDateString, normalizeDateList } from '@/lib/slotMath';
 
 export default function AdminPanelPage() {
   const { user, login, logout } = useAuth();
@@ -15,9 +16,21 @@ export default function AdminPanelPage() {
     spinHistory,
     ledger,
     withdrawals,
+    depositQr,
+    depositRequests,
+    updateDepositQr,
+    approveDepositRequest,
+    rejectDepositRequest,
+    otpGateway,
+    updateOtpGateway,
+    testOtpGateway,
     ownerVault,
     revolvingPool,
     dailyFeasibility,
+    isNoWinToday,
+    addNoWinDate,
+    removeNoWinDate,
+    clearNoWinDates,
     dailySchedule,
     freeSpinsQuantity,
     updateFreeSpinsQuantity,
@@ -59,6 +72,31 @@ export default function AdminPanelPage() {
 
   // Settings Tab
   const [customRtpInput, setCustomRtpInput] = useState(dailyFeasibility?.effectiveRtp || 85);
+  const [selectedNoWinDate, setSelectedNoWinDate] = useState(() => getTodayDateString());
+  const todayDateStr = getTodayDateString();
+  const scheduledNoWinDates = normalizeDateList(dailyFeasibility?.noWinDates);
+
+  // QR & Deposits Tab
+  const [qrDraftUrl, setQrDraftUrl] = useState(null);
+  const [qrUpiDraft, setQrUpiDraft] = useState(null);
+  const [qrNoteDraft, setQrNoteDraft] = useState(null);
+  const [qrSaving, setQrSaving] = useState(false);
+  const [creditOverrides, setCreditOverrides] = useState({});
+
+  // Free OTP Tool Draft & Tester
+  const [otpDraft, setOtpDraft] = useState(null);
+  const [otpSaving, setOtpSaving] = useState(false);
+  const [testOtpPhone, setTestOtpPhone] = useState('+919876543210');
+  const [testOtpStatus, setTestOtpStatus] = useState('');
+
+  const activeOtpCfg = otpDraft || otpGateway || { activeProvider: 'auto' };
+
+  const activeQrImage = qrDraftUrl !== null ? qrDraftUrl : (depositQr?.imageDataUrl || '');
+  const activeQrUpi = qrUpiDraft !== null ? qrUpiDraft : (depositQr?.upiId || '365slots@upi');
+  const activeQrNote =
+    qrNoteDraft !== null
+      ? qrNoteDraft
+      : (depositQr?.note || 'Scan QR & pay via any UPI app, then submit payment reference for manual Admin credit.');
 
   const isAdmin = user?.role === 'Admin';
 
@@ -107,6 +145,72 @@ export default function AdminPanelPage() {
 
   const pendingWithdrawals = withdrawals.filter((w) => w.status === 'PENDING_OWNER_APPROVAL');
   const pastWithdrawals = withdrawals.filter((w) => w.status !== 'PENDING_OWNER_APPROVAL');
+
+  const safeDepositRequests = Array.isArray(depositRequests) ? depositRequests : [];
+  const pendingDeposits = safeDepositRequests.filter((d) => d.status === 'PENDING_ADMIN_CREDIT');
+  const pastDeposits = safeDepositRequests.filter((d) => d.status !== 'PENDING_ADMIN_CREDIT');
+
+  const handleQrFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      notify('Please choose an image file (PNG, JPG, WEBP).', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawDataUrl = String(reader.result || '');
+      const img = new window.Image();
+      img.onload = async () => {
+        try {
+          const maxDim = 720;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const scale = maxDim / Math.max(width, height);
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL('image/png');
+          setQrDraftUrl(compressed);
+          setQrSaving(true);
+          const res = await updateDepositQr({
+            imageDataUrl: compressed,
+            upiId: activeQrUpi,
+            note: activeQrNote
+          });
+          setQrSaving(false);
+          notify(res.msg, res.success ? 'success' : 'error');
+        } catch {
+          setQrDraftUrl(rawDataUrl);
+          const res = await updateDepositQr({
+            imageDataUrl: rawDataUrl,
+            upiId: activeQrUpi,
+            note: activeQrNote
+          });
+          notify(res.msg, res.success ? 'success' : 'error');
+        }
+      };
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleSaveQrDetails = async () => {
+    setQrSaving(true);
+    const res = await updateDepositQr({
+      imageDataUrl: activeQrImage,
+      upiId: activeQrUpi,
+      note: activeQrNote
+    });
+    setQrSaving(false);
+    notify(res.msg, res.success ? 'success' : 'error');
+  };
 
   const handleAdminSignIn = async (e) => {
     e.preventDefault();
@@ -338,13 +442,15 @@ export default function AdminPanelPage() {
           <div className="rounded-2xl border border-amber-400/40 bg-[#003c3b]/90 p-3.5 shadow-lg">
             <div className="text-[10px] uppercase text-slate-400">Prize Pool (70%)</div>
             <div className="text-xl font-black text-emerald-300 mt-1">{formatCoins(revolvingPool.balance)}</div>
-            <div className="text-[10px] text-slate-400 mt-0.5">Pending WD: {totals.pendingWdCount}</div>
+            <div className="text-[10px] text-slate-400 mt-0.5">
+              QR Dep: {pendingDeposits.length} &bull; WD: {totals.pendingWdCount}
+            </div>
           </div>
         </div>
 
         {/* Main Navigation Tabs */}
         <div className="rounded-[28px] border-2 border-amber-400/50 bg-[#003c3b]/95 backdrop-blur-xl p-4 sm:p-6 shadow-2xl">
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pb-4 mb-5 border-b border-amber-400/30 text-xs font-serif font-black uppercase">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pb-4 mb-5 border-b border-amber-400/30 text-xs font-serif font-black uppercase">
             <button
               onClick={() => setActiveTab('users')}
               className={`py-2.5 px-3 rounded-xl transition cursor-pointer ${
@@ -376,6 +482,17 @@ export default function AdminPanelPage() {
               }`}
             >
               🪙 Points Table
+            </button>
+
+            <button
+              onClick={() => setActiveTab('qr_deposits')}
+              className={`py-2.5 px-3 rounded-xl transition cursor-pointer ${
+                activeTab === 'qr_deposits'
+                  ? 'bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-slate-950 shadow-md'
+                  : 'bg-[#09332f] text-slate-300 hover:text-amber-300 border border-white/10'
+              }`}
+            >
+              📱 QR &amp; Deposits {pendingDeposits.length > 0 ? `(${pendingDeposits.length})` : ''}
             </button>
 
             <button
@@ -847,7 +964,234 @@ export default function AdminPanelPage() {
             </div>
           )}
 
-          {/* TAB 4: WITHDRAWAL APPROVALS */}
+          {/* TAB 4: QR UPLOAD & MANUAL DEPOSIT POINT CREDITS */}
+          {activeTab === 'qr_deposits' && (
+            <div className="space-y-5 font-mono text-xs">
+              {/* Upload Payment QR Image Section */}
+              <div className="p-5 rounded-2xl border-2 border-cyan-400/50 bg-slate-950/80 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-sans font-black uppercase text-cyan-300">
+                      Payment QR Code Image (Shown When Users Add Money)
+                    </h3>
+                    <p className="text-[11px] text-slate-400 font-sans">
+                      Upload your UPI / Payment QR code image. Players see this exact QR code in their Wallet and submit payment requests for you to manually credit points.
+                    </p>
+                  </div>
+                  {depositQr?.updatedAt && (
+                    <span className="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 text-[10px]">
+                      Updated: {depositQr.updatedAt}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-col md:flex-row gap-5 items-start">
+                  <div className="flex flex-col items-center gap-2 shrink-0">
+                    <div className="w-40 h-40 rounded-2xl border-2 border-dashed border-cyan-400/50 bg-white p-2 flex items-center justify-center overflow-hidden shadow-lg">
+                      {activeQrImage ? (
+                        <img
+                          src={activeQrImage}
+                          alt="Uploaded Payment QR Code"
+                          className="w-full h-full object-contain rounded-lg"
+                        />
+                      ) : (
+                        <div className="text-center text-slate-600 px-2 font-sans text-[11px]">
+                          No QR image uploaded yet
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <label className="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black uppercase text-[11px] cursor-pointer">
+                        {qrSaving ? 'Saving...' : 'Upload QR Image'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleQrFileSelect}
+                          className="hidden"
+                        />
+                      </label>
+                      {activeQrImage && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setQrDraftUrl('');
+                            const res = await updateDepositQr({
+                              imageDataUrl: '',
+                              upiId: activeQrUpi,
+                              note: activeQrNote
+                            });
+                            notify(res.success ? 'Removed custom QR image.' : res.msg, res.success ? 'info' : 'error');
+                          }}
+                          className="px-3 py-2 rounded-xl bg-rose-950 hover:bg-rose-900 border border-rose-500/40 text-rose-300 font-bold uppercase text-[11px] cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex-1 w-full space-y-3">
+                    <div>
+                      <label className="block text-[10px] uppercase text-slate-400 mb-1">
+                        UPI ID / Payment Handle
+                      </label>
+                      <input
+                        type="text"
+                        value={activeQrUpi}
+                        onChange={(e) => setQrUpiDraft(e.target.value)}
+                        placeholder="e.g. yourname@upi"
+                        className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] uppercase text-slate-400 mb-1">
+                        Instructions Shown Below QR Code
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={activeQrNote}
+                        onChange={(e) => setQrNoteDraft(e.target.value)}
+                        placeholder="Scan & pay, then enter UTR to receive points manually from Admin."
+                        className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSaveQrDetails}
+                      disabled={qrSaving}
+                      className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black uppercase cursor-pointer disabled:opacity-50"
+                    >
+                      Save QR &amp; UPI Details
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Pending QR Deposit Requests -> Admin Manually Adds Points */}
+              <div className="space-y-3">
+                <h3 className="text-sm font-sans font-black uppercase text-amber-300">
+                  Pending QR Deposit Requests — Manual Point Credit ({pendingDeposits.length})
+                </h3>
+
+                {pendingDeposits.length === 0 ? (
+                  <div className="p-8 rounded-2xl border border-white/10 bg-slate-950/60 text-center text-slate-400 font-sans">
+                    No pending QR payment requests right now. When a user pays on your QR and submits a request, it will appear here so you can manually add points.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {pendingDeposits.map((dep) => {
+                      const reqId = dep.requestId || dep.id;
+                      const creditVal =
+                        creditOverrides[reqId] !== undefined ? creditOverrides[reqId] : dep.amount;
+                      return (
+                        <div
+                          key={reqId}
+                          className="p-4 rounded-2xl border-2 border-cyan-400/50 bg-slate-950/80 space-y-3"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-2">
+                            <div>
+                              <div className="text-sm font-bold text-white">
+                                Player: {dep.gamerTag} {dep.phone ? `(${dep.phone})` : ''}
+                              </div>
+                              <div className="text-[10px] text-slate-400">
+                                ID: {reqId} &bull; UTR / Ref:{' '}
+                                <span className="text-cyan-300 font-bold">{dep.transactionRef || 'N/A'}</span> &bull;{' '}
+                                {dep.requestedAt}
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <div className="text-lg font-black text-amber-300">
+                                Requested: 🪙 {formatCoins(dep.amount)} pts
+                              </div>
+                              <div className="text-[10px] text-amber-200 font-bold">
+                                ⏳ Waiting for Admin Payment Verification
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex items-center gap-2">
+                              <label className="text-[11px] text-slate-300 uppercase font-bold">
+                                Points to Credit:
+                              </label>
+                              <input
+                                type="number"
+                                min="1"
+                                value={creditVal}
+                                onChange={(e) =>
+                                  setCreditOverrides((prev) => ({
+                                    ...prev,
+                                    [reqId]: e.target.value
+                                  }))
+                                }
+                                className="w-32 rounded-xl border border-cyan-400/40 bg-slate-900 px-3 py-1.5 text-sm font-black text-emerald-300 focus:border-cyan-400 focus:outline-none"
+                              />
+                            </div>
+                            <div className="flex justify-end gap-2">
+                              <button
+                                onClick={() => {
+                                  const res = rejectDepositRequest(reqId, 'Payment not received on QR');
+                                  notify(res.msg, res.success ? 'error' : 'error');
+                                }}
+                                className="px-4 py-2 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-500/40 font-bold uppercase cursor-pointer"
+                              >
+                                ✕ Reject
+                              </button>
+                              <button
+                                onClick={() => {
+                                  const res = approveDepositRequest(reqId, Number(creditVal));
+                                  notify(res.msg, res.success ? 'success' : 'error');
+                                }}
+                                className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black uppercase cursor-pointer"
+                              >
+                                ✓ Verify &amp; Add {formatCoins(Number(creditVal) || dep.amount)} Points
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {pastDeposits.length > 0 && (
+                  <div className="pt-4 border-t border-white/10">
+                    <h4 className="text-xs font-sans font-bold uppercase text-slate-400 mb-2">
+                      Processed QR Deposits ({pastDeposits.length})
+                    </h4>
+                    <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                      {pastDeposits.map((dep) => (
+                        <div
+                          key={dep.requestId || dep.id}
+                          className="p-2.5 rounded-xl border border-white/5 bg-slate-950/50 flex items-center justify-between text-[11px]"
+                        >
+                          <div>
+                            <span className="text-white font-bold">{dep.gamerTag}</span> &bull;{' '}
+                            <span className="text-slate-300">
+                              {formatCoins(dep.status === 'CREDITED' && dep.creditedAmount > 0 ? dep.creditedAmount : dep.amount)} pts
+                            </span>{' '}
+                            &bull; <span className="text-cyan-300">{dep.transactionRef}</span> &bull;{' '}
+                            <span className="text-slate-500">{dep.requestedAt}</span>
+                          </div>
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                              dep.status === 'CREDITED'
+                                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                                : 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+                            }`}
+                          >
+                            {dep.status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 5: WITHDRAWAL APPROVALS */}
           {activeTab === 'approvals' && (
             <div className="space-y-4 font-mono text-xs">
               <h3 className="text-sm font-sans font-black uppercase text-amber-300">
@@ -975,15 +1319,24 @@ export default function AdminPanelPage() {
               </div>
 
               <div className="p-5 rounded-2xl border border-purple-400/40 bg-slate-950/80 space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div>
                     <div className="text-[10px] uppercase text-slate-400">Active Win Feasibility</div>
                     <div className="text-2xl font-black text-purple-300">
-                      {dailyFeasibility.effectiveRtp}% <span className="text-xs text-slate-400 font-normal">({dailyFeasibility.day})</span>
+                      {isNoWinToday ? '0%' : `${dailyFeasibility.effectiveRtp}%`}{' '}
+                      <span className="text-xs text-slate-400 font-normal">
+                        ({dailyFeasibility.day}{isNoWinToday ? ' • No-Win Date Lock' : ''})
+                      </span>
                     </div>
                   </div>
-                  <span className="px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/40 text-purple-300 font-bold">
-                    Live
+                  <span
+                    className={`px-3 py-1 rounded-full border font-bold ${
+                      isNoWinToday
+                        ? 'bg-rose-500/20 border-rose-400/50 text-rose-300'
+                        : 'bg-purple-500/20 border-purple-400/40 text-purple-300'
+                    }`}
+                  >
+                    {isNoWinToday ? '0% No-Win Locked Today' : 'Live'}
                   </span>
                 </div>
 
@@ -1070,6 +1423,338 @@ export default function AdminPanelPage() {
                     ))}
                   </div>
                 </div>
+              </div>
+
+              {/* No-Win Date Lock (Zero User Wins on Selected Dates across all Slots & Card Games) */}
+              <div className="p-5 rounded-2xl border border-rose-400/45 bg-slate-950/80 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="text-sm font-sans font-black uppercase text-rose-300">
+                        No-Win Date Control (0% User Wins)
+                      </h4>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                          isNoWinToday
+                            ? 'bg-rose-500/20 border-rose-400/60 text-rose-200'
+                            : 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                        }`}
+                      >
+                        {isNoWinToday ? `Active Today (${todayDateStr})` : `Normal Wins Today (${todayDateStr})`}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 font-sans mt-1">
+                      Select any date below — on every blocked date, no player can win in any Slot or Card game (including Free Spins).
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      if (isNoWinToday) {
+                        removeNoWinDate(todayDateStr);
+                        notify(`Removed today (${todayDateStr}) from No-Win dates`);
+                      } else {
+                        addNoWinDate(todayDateStr);
+                        notify(`No-Win Lock enabled for today (${todayDateStr})`);
+                      }
+                    }}
+                    className={`px-3.5 py-2 rounded-xl text-[11px] font-bold uppercase border transition cursor-pointer shrink-0 ${
+                      isNoWinToday
+                        ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200 hover:bg-emerald-500/30'
+                        : 'bg-rose-600 hover:bg-rose-500 border-rose-400/50 text-white'
+                    }`}
+                  >
+                    {isNoWinToday ? 'Unlock Today' : 'Lock Today (0% Wins)'}
+                  </button>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                  <input
+                    type="date"
+                    aria-label="Choose No-Win Date"
+                    value={selectedNoWinDate}
+                    onChange={(e) => setSelectedNoWinDate(e.target.value)}
+                    className="px-3.5 py-2 rounded-xl bg-slate-900 border border-white/15 text-white text-xs focus:outline-none focus:border-rose-400"
+                  />
+                  <button
+                    onClick={() => {
+                      if (!selectedNoWinDate) {
+                        notify('Please select a valid date first.', 'error');
+                        return;
+                      }
+                      if (scheduledNoWinDates.includes(selectedNoWinDate)) {
+                        notify(`${selectedNoWinDate} is already blocked.`, 'error');
+                        return;
+                      }
+                      addNoWinDate(selectedNoWinDate);
+                      notify(`Blocked user wins for date ${selectedNoWinDate}`);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold uppercase cursor-pointer"
+                  >
+                    + Add No-Win Date
+                  </button>
+                  {scheduledNoWinDates.length > 0 && (
+                    <button
+                      onClick={() => {
+                        clearNoWinDates();
+                        notify('Cleared all scheduled No-Win dates');
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-300 font-bold uppercase cursor-pointer sm:ml-auto"
+                    >
+                      Clear All ({scheduledNoWinDates.length})
+                    </button>
+                  )}
+                </div>
+
+                <div className="pt-2 border-t border-white/10">
+                  {scheduledNoWinDates.length === 0 ? (
+                    <div className="text-[11px] text-slate-400">
+                      No dates blocked. All games follow the active Win Feasibility schedule above.
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {scheduledNoWinDates.map((d) => {
+                        const isToday = d === todayDateStr;
+                        const parsed = new Date(`${d}T00:00:00`);
+                        const weekday = Number.isNaN(parsed.getTime())
+                          ? ''
+                          : parsed.toLocaleDateString('en-US', { weekday: 'short' });
+                        return (
+                          <div
+                            key={d}
+                            className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-[11px] ${
+                              isToday
+                                ? 'bg-rose-950/70 border-rose-400 text-rose-100 font-bold'
+                                : 'bg-slate-900 border-white/15 text-slate-200'
+                            }`}
+                          >
+                            <span>
+                              📅 {d} {weekday ? `(${weekday})` : ''}
+                            </span>
+                            {isToday && (
+                              <span className="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[9px] uppercase font-black">
+                                Today
+                              </span>
+                            )}
+                            <button
+                              onClick={() => {
+                                removeNoWinDate(d);
+                                notify(`Removed ${d} from No-Win dates`);
+                              }}
+                              aria-label={`Remove ${d}`}
+                              className="ml-1 text-rose-300 hover:text-white font-black cursor-pointer"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Free Mobile OTP Sender Tool */}
+              <div className="p-5 rounded-2xl border border-emerald-400/45 bg-slate-950/80 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="text-sm font-sans font-black uppercase text-emerald-300">
+                        📱 Free Mobile OTP Sender Tool
+                      </h4>
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border bg-emerald-500/15 border-emerald-400/40 text-emerald-200">
+                        Active: {activeOtpCfg.activeProvider || 'auto'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 font-sans mt-1">
+                      Send free OTPs to mobile phones using your Android SIM (TextBee / httpSMS), free mobile push (ntfy.sh), Textbelt free tier, or automatic zero-error Instant OTP fallback.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[10px] uppercase text-slate-400 mb-1">
+                      Select Free OTP Method
+                    </label>
+                    <select
+                      value={activeOtpCfg.activeProvider || 'auto'}
+                      onChange={(e) => setOtpDraft({ ...activeOtpCfg, activeProvider: e.target.value })}
+                      className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                    >
+                      <option value="auto">Auto Failover (Recommended • Never Fails)</option>
+                      <option value="textbee">TextBee.dev (300 Free SMS/mo via Android App)</option>
+                      <option value="httpsms">httpSMS (Unlimited Free SMS via Your Android SIM)</option>
+                      <option value="ntfy">ntfy.sh (100% Free Mobile App Push • No API Key)</option>
+                      <option value="textbelt-free">Textbelt Free (1 Free SMS/day • No Signup)</option>
+                      <option value="telegram">Telegram Bot (Unlimited Free Mobile Alerts)</option>
+                      <option value="fast2sms">Fast2SMS (India OTP)</option>
+                      <option value="instant-otp">Built-in Instant OTP (On-Screen 1-Click)</option>
+                    </select>
+                  </div>
+
+                  {activeOtpCfg.activeProvider === 'textbee' && (
+                    <>
+                      <div>
+                        <label className="block text-[10px] uppercase text-slate-400 mb-1">
+                          TextBee API Key (from textbee.dev)
+                        </label>
+                        <input
+                          type="text"
+                          value={activeOtpCfg.textbeeApiKey || ''}
+                          onChange={(e) => setOtpDraft({ ...activeOtpCfg, textbeeApiKey: e.target.value })}
+                          placeholder="Paste TextBee x-api-key"
+                          className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] uppercase text-slate-400 mb-1">
+                          Android Device ID (optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={activeOtpCfg.textbeeDeviceId || ''}
+                          onChange={(e) => setOtpDraft({ ...activeOtpCfg, textbeeDeviceId: e.target.value })}
+                          placeholder="TextBee Device ID from Android app"
+                          className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {activeOtpCfg.activeProvider === 'httpsms' && (
+                    <>
+                      <div>
+                        <label className="block text-[10px] uppercase text-slate-400 mb-1">
+                          httpSMS API Key (from httpsms.com)
+                        </label>
+                        <input
+                          type="text"
+                          value={activeOtpCfg.httpsmsApiKey || ''}
+                          onChange={(e) => setOtpDraft({ ...activeOtpCfg, httpsmsApiKey: e.target.value })}
+                          placeholder="Paste httpSMS x-api-key"
+                          className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] uppercase text-slate-400 mb-1">
+                          Your Android SIM Number (E.164)
+                        </label>
+                        <input
+                          type="text"
+                          value={activeOtpCfg.httpsmsFrom || ''}
+                          onChange={(e) => setOtpDraft({ ...activeOtpCfg, httpsmsFrom: e.target.value })}
+                          placeholder="+919876543210"
+                          className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {activeOtpCfg.activeProvider === 'ntfy' && (
+                    <div>
+                      <label className="block text-[10px] uppercase text-slate-400 mb-1">
+                        ntfy Topic Name (blank = per-phone topic)
+                      </label>
+                      <input
+                        type="text"
+                        value={activeOtpCfg.ntfyTopic || ''}
+                        onChange={(e) => setOtpDraft({ ...activeOtpCfg, ntfyTopic: e.target.value })}
+                        placeholder="e.g. 365slots-otp"
+                        className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  {activeOtpCfg.activeProvider === 'telegram' && (
+                    <>
+                      <div>
+                        <label className="block text-[10px] uppercase text-slate-400 mb-1">
+                          Telegram Bot Token (@BotFather)
+                        </label>
+                        <input
+                          type="text"
+                          value={activeOtpCfg.telegramBotToken || ''}
+                          onChange={(e) => setOtpDraft({ ...activeOtpCfg, telegramBotToken: e.target.value })}
+                          placeholder="123456:ABC..."
+                          className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] uppercase text-slate-400 mb-1">
+                          Telegram Chat ID
+                        </label>
+                        <input
+                          type="text"
+                          value={activeOtpCfg.telegramChatId || ''}
+                          onChange={(e) => setOtpDraft({ ...activeOtpCfg, telegramChatId: e.target.value })}
+                          placeholder="e.g. 987654321"
+                          className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {activeOtpCfg.activeProvider === 'fast2sms' && (
+                    <div>
+                      <label className="block text-[10px] uppercase text-slate-400 mb-1">
+                        Fast2SMS API Key
+                      </label>
+                      <input
+                        type="text"
+                        value={activeOtpCfg.fast2smsApiKey || ''}
+                        onChange={(e) => setOtpDraft({ ...activeOtpCfg, fast2smsApiKey: e.target.value })}
+                        placeholder="Paste Fast2SMS authorization key"
+                        className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-2 border-t border-white/10">
+                  <button
+                    type="button"
+                    disabled={otpSaving}
+                    onClick={async () => {
+                      setOtpSaving(true);
+                      const res = await updateOtpGateway(activeOtpCfg);
+                      setOtpSaving(false);
+                      setOtpDraft(null);
+                      notify(res.msg, res.success ? 'success' : 'error');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black uppercase cursor-pointer disabled:opacity-50"
+                  >
+                    {otpSaving ? 'Saving...' : 'Save Free OTP Tool'}
+                  </button>
+
+                  <div className="flex flex-1 items-center gap-2 sm:ml-auto">
+                    <input
+                      type="tel"
+                      value={testOtpPhone}
+                      onChange={(e) => setTestOtpPhone(e.target.value)}
+                      placeholder="+919876543210"
+                      className="flex-1 min-w-[140px] rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setTestOtpStatus('Sending test OTP...');
+                        const res = await testOtpGateway(testOtpPhone);
+                        setTestOtpStatus(res.message || (res.success ? 'Sent!' : 'Failed'));
+                        notify(res.message || 'Test finished', res.success ? 'success' : 'error');
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black uppercase cursor-pointer shrink-0"
+                    >
+                      Send Test OTP
+                    </button>
+                  </div>
+                </div>
+
+                {testOtpStatus && (
+                  <div className="p-2.5 rounded-xl border border-cyan-400/30 bg-cyan-950/30 text-[11px] text-cyan-200">
+                    {testOtpStatus}
+                  </div>
+                )}
               </div>
 
               {/* 5-User Daily 30% Owner / 70% Revolving Pool Table (Spec Section 5.1) */}

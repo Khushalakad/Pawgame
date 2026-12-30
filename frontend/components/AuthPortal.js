@@ -125,10 +125,12 @@ export default function AuthPortal({
         setLoginDevOtp(res.devOtp || '');
         setStatusMsg({
           type: 'success',
-          text: res.smsSent
-            ? `📲 Real SMS OTP sent to ${res.to || `${countryCode} ${rawNum}`} via ${res.provider}!`
+          text: res.provider === 'ntfy' && res.ntfyTopic
+            ? `📲 Free Mobile Push OTP sent! Open ntfy app or ntfy.sh/${res.ntfyTopic}`
+            : res.smsSent
+            ? `📲 OTP sent to ${res.to || `${countryCode} ${rawNum}`} via ${res.provider}!`
             : res.devOtp
-            ? `Sandbox OTP (${rawNum}): ${res.devOtp} · Add SMS key in backend/.env for real SMS`
+            ? `✅ Instant OTP for ${rawNum}: ${res.devOtp} — tap "Fill Code" below to verify!`
             : res.message
         });
       } else {
@@ -156,7 +158,7 @@ export default function AuthPortal({
     setStatusMsg({ type: '', text: '' });
     try {
       const fullPhone = `${countryCode}${rawNum}`;
-      const res = await sendOtp(fullPhone, 'signup');
+      const res = await sendOtp(fullPhone, 'signup', regEmail);
       if (res.success) {
         setSignupOtpSent(true);
         setSignupCooldown(30);
@@ -166,10 +168,12 @@ export default function AuthPortal({
         }
         setStatusMsg({
           type: 'success',
-          text: res.smsSent
-            ? `📲 Real SMS OTP sent to ${res.to || `${countryCode} ${rawNum}`} via ${res.provider}!`
+          text: res.provider === 'ntfy' && res.ntfyTopic
+            ? `📲 Free Mobile Push OTP sent! Open ntfy app or ntfy.sh/${res.ntfyTopic}`
+            : res.smsSent
+            ? `📲 OTP sent to ${res.to || `${countryCode} ${rawNum}`} via ${res.provider}!`
             : res.devOtp
-            ? `Sandbox OTP (${rawNum}): ${res.devOtp} · Add SMS key in backend/.env for real SMS`
+            ? `✅ Instant OTP for ${rawNum}: ${res.devOtp} — tap "Fill Code" below to verify!`
             : res.message
         });
       } else {

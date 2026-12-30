@@ -140,15 +140,15 @@ export const EXTRA_CHARACTER_META = {
   'hero-chaos': charMeta('hero', '🔮', 'Scarlet Nova', 'HEX!', 'CHAOS JACKPOT!', 'border-pink-400', ['#fecdd3', '#fb7185', '#be123c'], ['#e11d48', '#881337', '#4c0519'], ['#f43f5e', '#fb7185', '#881337'], '#fb7185'),
   'hero-cosmic': charMeta('hero', '🌟', 'Cosmic Captain', 'NOVA!', 'COSMIC BLAST!', 'border-yellow-300', ['#fef08a', '#eab308', '#1d4ed8'], ['#ef4444', '#1d4ed8', '#facc15'], ['#fde047', '#38bdf8', '#dc2626'], '#fef08a'),
 
-  // 8 Mecha Transformers
+  // 3 Iconic Mecha Transformers + 5 Cartoon Stars
   'mecha-prime': charMeta('mecha', '🤖', 'Cyber Prime', 'ROLL OUT!', 'AUTOBOT VICTORY!', 'border-blue-400', ['#cbd5e1', '#64748b', '#1e293b'], ['#ef4444', '#2563eb', '#0f172a'], ['#38bdf8', '#dc2626', '#1e3a8a'], '#38bdf8'),
   'mecha-bee': charMeta('mecha', '🐝', 'Volt Racer', 'BZZT!', 'TURBO TRANSFORM!', 'border-yellow-400', ['#fef08a', '#eab308', '#713f12'], ['#facc15', '#eab308', '#1c1917'], ['#38bdf8', '#fde047', '#0f172a'], '#38bdf8'),
-  'mecha-mega': charMeta('mecha', '⚙️', 'Chrome Core', 'CRUSH!', 'FUSION CANNON WIN!', 'border-slate-300', ['#f1f5f9', '#94a3b8', '#334155'], ['#cbd5e1', '#64748b', '#1e293b'], ['#c084fc', '#ef4444', '#334155'], '#ef4444'),
   'mecha-dino': charMeta('mecha', '🦖', 'Rex Mecha', 'STOMP!', 'DINO TRANSFORM!', 'border-amber-400', ['#fde68a', '#94a3b8', '#475569'], ['#cbd5e1', '#f59e0b', '#334155'], ['#fbbf24', '#ef4444', '#1e293b'], '#ef4444'),
-  'mecha-jet': charMeta('mecha', '✈️', 'Star Seeker', 'SONIC!', 'MACH 5 WIN!', 'border-cyan-400', ['#e0f2fe', '#94a3b8', '#334155'], ['#e2e8f0', '#dc2626', '#1e3a8a'], ['#38bdf8', '#ef4444', '#0f172a'], '#38bdf8'),
-  'mecha-wave': charMeta('mecha', '🔊', 'Sonic Wave', 'PULSE!', 'SONIC WAVE WIN!', 'border-indigo-400', ['#c7d2fe', '#6366f1', '#1e1b4b'], ['#4f46e5', '#312e81', '#0f172a'], ['#22d3ee', '#818cf8', '#1e1b4b'], '#22d3ee'),
-  'mecha-drift': charMeta('mecha', '⚔️', 'Shadow Drift', 'SLASH!', 'BLADE STRIKE WIN!', 'border-emerald-400', ['#e2e8f0', '#475569', '#0f172a'], ['#334155', '#0f172a', '#065f46'], ['#34d399', '#10b981', '#064e3b'], '#34d399'),
-  'mecha-omega': charMeta('mecha', '🔋', 'Omega Core', 'CHARGE!', 'MATRIX OVERLOAD!', 'border-amber-300', ['#fef9c3', '#fbbf24', '#92400e'], ['#f59e0b', '#0ea5e9', '#1e293b'], ['#22d3ee', '#fbbf24', '#0f172a'], '#22d3ee')
+  'cartoon-ben10': charMeta('cartoon', '⌚', 'Alien Omnitrix', 'HERO TIME!', 'OMNITRIX SURGE!', 'border-lime-400', ['#fde2c4', '#f3c195', '#b77b52'], ['#16a34a', '#15803d', '#09090b'], ['#4ade80', '#22c55e', '#14532d'], '#22c55e'),
+  'cartoon-bheem': charMeta('cartoon', '🟠', 'Chhota Bheem', 'SHAKTI!', 'DHOLAKPUR JACKPOT!', 'border-orange-400', ['#f3b78b', '#d98c5f', '#9c522c'], ['#f3b78b', '#ea580c', '#9a3412'], ['#fbbf24', '#f97316', '#7c2d12'], '#1e293b'),
+  'cartoon-robo': charMeta('cartoon', '🔔', 'Pocket Bot', 'GADGET!', 'FUTURE GADGET WIN!', 'border-sky-300', ['#38bdf8', '#0ea5e9', '#0369a1'], ['#38bdf8', '#0284c7', '#075985'], ['#fde047', '#ef4444', '#b91c1c'], '#0f172a'),
+  'cartoon-pika': charMeta('cartoon', '⚡', 'Spark Pika', 'PIKAAA!', 'THUNDERBOLT WIN!', 'border-yellow-300', ['#fef08a', '#facc15', '#ca8a04'], ['#facc15', '#eab308', '#a16207'], ['#fde047', '#ef4444', '#92400e'], '#0f172a'),
+  'cartoon-motu': charMeta('cartoon', '🥟', 'Motu Samosa', 'SAMOSA!', 'FURFURI MEGA WIN!', 'border-amber-400', ['#f3b78b', '#e09d70', '#a35d35'], ['#ef4444', '#dc2626', '#7f1d1d'], ['#fde047', '#f59e0b', '#92400e'], '#0f172a')
 };
 
 export function getAnimalMeta(animal = 'lion') {
@@ -247,48 +247,179 @@ export function AnimalSvgBody({
           <ellipse cx="184" cy="186" rx="64" ry="54" fill={`url(#${bodyId})`} stroke={m.strokeDark} strokeWidth="2.6" />
           <ellipse cx="164" cy="196" rx="38" ry="38" fill={`url(#${creamId})`} opacity="0.88" />
 
+          {/* Species-Specific Tail Train (Peacock Royal Fan / Phoenix Flame Plumes) */}
+          {animal === 'bird-peacock' && (
+            <g opacity="0.95">
+              {[-40, -20, 0, 20, 40].map((deg, idx) => (
+                <g key={deg} transform={`rotate(${deg} 195 190)`}>
+                  <ellipse cx="264" cy="145" rx="22" ry="12" fill="#0d9488" stroke="#fde047" strokeWidth="1.5" />
+                  <circle cx="270" cy="145" r="6" fill="#1d4ed8" stroke="#6ee7b7" strokeWidth="1.5" />
+                  <circle cx="271" cy="145" r="2.5" fill="#0f172a" key={idx} />
+                </g>
+              ))}
+            </g>
+          )}
+          {animal === 'bird-phoenix' && (
+            <g opacity="0.92">
+              <path d="M 232 194 C 280 184, 316 142, 336 108 C 318 156, 294 204, 240 218 Z" fill="#f97316" stroke="#fde047" strokeWidth="2" />
+              <path d="M 238 206 C 288 214, 326 188, 344 162 C 322 204, 286 232, 232 224 Z" fill="#ef4444" stroke="#fed7aa" strokeWidth="1.8" />
+            </g>
+          )}
+
           {/* Near Flapping Wing */}
           <g ref={frontRightLegRef} style={{ transformOrigin: '188px 168px' }}>
-            <path d="M 184 162 C 228 118, 294 128, 304 176 C 266 196, 214 202, 180 192 Z" fill={`url(#${legFrontId})`} stroke={m.strokeDark} strokeWidth="2.4" />
+            <path
+              d={animal === 'bird-falcon'
+                ? 'M 184 162 L 310 124 L 284 176 L 180 192 Z'
+                : 'M 184 162 C 228 118, 294 128, 304 176 C 266 196, 214 202, 180 192 Z'}
+              fill={`url(#${legFrontId})`}
+              stroke={m.strokeDark}
+              strokeWidth="2.4"
+            />
             <path d="M 214 156 Q 252 152 282 170" fill="none" stroke={`url(#${maneId})`} strokeWidth="5" strokeLinecap="round" />
           </g>
 
-          {/* Bird Head, Crown Crest & Animated Beak */}
+          {/* Distinct Bird Head, Crest/Ears, Eyes & Beak per Species */}
           <g ref={headRef} style={{ transformOrigin: '146px 134px' }}>
             <g ref={maneRef} style={{ transformOrigin: '148px 72px' }}>
-              <path d="M 134 62 Q 144 20 176 28 Q 160 48 164 62 Z" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
-              <path d="M 152 64 Q 178 30 202 48 Q 176 62 168 72 Z" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+              {animal === 'bird-peacock' ? (
+                <>
+                  <line x1="142" y1="66" x2="132" y2="26" stroke="#fbbf24" strokeWidth="2.5" />
+                  <line x1="152" y1="62" x2="152" y2="20" stroke="#fbbf24" strokeWidth="2.5" />
+                  <line x1="162" y1="66" x2="174" y2="28" stroke="#fbbf24" strokeWidth="2.5" />
+                  <circle cx="132" cy="26" r="5" fill="#22d3ee" stroke="#fef08a" strokeWidth="1.5" />
+                  <circle cx="152" cy="20" r="5.5" fill="#fde047" stroke="#0d9488" strokeWidth="1.5" />
+                  <circle cx="174" cy="28" r="5" fill="#22d3ee" stroke="#fef08a" strokeWidth="1.5" />
+                </>
+              ) : animal === 'bird-owl' ? (
+                <>
+                  {/* Pointed Owl Ear Tufts */}
+                  <polygon points="116,74 100,34 134,58" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+                  <polygon points="180,74 196,34 162,58" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+                </>
+              ) : animal === 'bird-phoenix' ? (
+                <>
+                  {/* Blazing Triple Fire Crown */}
+                  <path d="M 134 66 Q 124 22 152 16 Q 148 44 154 62 Z" fill="#fde047" stroke="#ea580c" strokeWidth="2" />
+                  <path d="M 150 64 Q 168 18 198 30 Q 174 52 166 68 Z" fill="#f97316" stroke="#991b1b" strokeWidth="2" />
+                </>
+              ) : animal === 'bird-eagle' ? (
+                /* Bold White Bald Eagle Crown Cap */
+                <path d="M 102 104 C 106 54, 192 54, 194 104 L 180 120 L 148 110 L 116 122 Z" fill="#f8fafc" stroke="#92400e" strokeWidth="2" />
+              ) : (
+                <>
+                  <path d="M 134 62 Q 144 20 176 28 Q 160 48 164 62 Z" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+                  <path d="M 152 64 Q 178 30 202 48 Q 176 62 168 72 Z" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+                </>
+              )}
             </g>
-            <circle cx="148" cy="108" r="46" fill={`url(#${faceId})`} stroke={m.strokeDark} strokeWidth="2.4" />
+
+            <circle
+              cx="148"
+              cy="108"
+              r="46"
+              fill={animal === 'bird-eagle' ? '#f8fafc' : `url(#${faceId})`}
+              stroke={m.strokeDark}
+              strokeWidth="2.4"
+            />
+
+            {/* Owl Face Disc Rings */}
+            {animal === 'bird-owl' && (
+              <>
+                <circle cx="128" cy="100" r="20" fill="#fef3c7" stroke="#6366f1" strokeWidth="2" />
+                <circle cx="166" cy="100" r="20" fill="#fef3c7" stroke="#6366f1" strokeWidth="2" />
+              </>
+            )}
+
             <g ref={eyesRef} style={{ transformOrigin: '146px 96px' }}>
-              <circle cx="128" cy="96" r="11" fill="#ffffff" stroke={m.strokeDark} strokeWidth="1.6" />
-              <circle cx="127" cy="96" r="6" fill={m.eyeIris} />
-              <circle cx="127" cy="96" r="3.2" fill="#0f172a" />
+              <circle cx="128" cy="96" r={animal === 'bird-owl' ? '13' : '11'} fill="#ffffff" stroke={m.strokeDark} strokeWidth="1.6" />
+              <circle cx="127" cy="96" r="6.5" fill={m.eyeIris} />
+              <circle cx="127" cy="96" r="3.4" fill="#0f172a" />
               <circle cx="125" cy="93" r="2.2" fill="#ffffff" />
-              <circle cx="164" cy="96" r="11" fill="#ffffff" stroke={m.strokeDark} strokeWidth="1.6" />
-              <circle cx="163" cy="96" r="6" fill={m.eyeIris} />
-              <circle cx="163" cy="96" r="3.2" fill="#0f172a" />
+              <circle cx="164" cy="96" r={animal === 'bird-owl' ? '13' : '11'} fill="#ffffff" stroke={m.strokeDark} strokeWidth="1.6" />
+              <circle cx="163" cy="96" r="6.5" fill={m.eyeIris} />
+              <circle cx="163" cy="96" r="3.4" fill="#0f172a" />
               <circle cx="161" cy="93" r="2.2" fill="#ffffff" />
             </g>
-            {/* Upper Beak */}
-            <path d="M 108 106 Q 74 114 82 126 L 126 122 Z" fill="#facc15" stroke="#92400e" strokeWidth="2" strokeLinejoin="round" />
-            {/* Lower Animated Beak */}
+
+            {/* Eagle Fierce Brow */}
+            {(animal === 'bird-eagle' || animal === 'bird-falcon') && (
+              <path d="M 112 84 L 142 92 M 184 84 L 154 92" stroke="#0f172a" strokeWidth="4" strokeLinecap="round" />
+            )}
+
+            {/* Species-Specific Beak */}
+            {animal === 'bird-owl' ? (
+              <polygon points="140,108 156,108 148,128" fill="#fbbf24" stroke="#92400e" strokeWidth="2" />
+            ) : animal === 'bird-parrot' ? (
+              <path d="M 118 102 C 80 102, 74 126, 86 138 C 94 124, 108 124, 128 122 Z" fill="#facc15" stroke="#78350f" strokeWidth="2" />
+            ) : (
+              <path d="M 108 106 Q 74 114 80 130 L 126 122 Z" fill="#facc15" stroke="#92400e" strokeWidth="2" strokeLinejoin="round" />
+            )}
             <g ref={jawRef} style={{ transformOrigin: '122px 122px' }}>
-              <path d="M 92 124 L 126 122 L 116 138 Z" fill="#f59e0b" stroke="#92400e" strokeWidth="1.8" strokeLinejoin="round" />
+              <path d={animal === 'bird-owl' ? 'M 142 120 L 154 120 L 148 134 Z' : 'M 92 124 L 126 122 L 116 138 Z'} fill="#f59e0b" stroke="#92400e" strokeWidth="1.8" strokeLinejoin="round" />
             </g>
           </g>
         </g>
-      ) : (m.archetype === 'god' || m.archetype === 'hero' || m.archetype === 'mecha') ? (
+      ) : animal === 'mecha-dino' ? (
+        /* Dedicated Mechanical T-Rex Dinosaur Anatomy for Rex Mecha Grimlock */
+        <g ref={bodyRef} style={{ transformOrigin: '185px 190px' }}>
+          {/* Steel Dinobot Tail */}
+          <g ref={tailRef} style={{ transformOrigin: '220px 195px' }}>
+            <polygon points="214,180 326,144 334,174 226,216" fill={`url(#${bodyId})`} stroke={m.strokeDark} strokeWidth="2.5" strokeLinejoin="round" />
+            <polygon points="256,162 272,138 286,154" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+            <polygon points="292,150 308,128 318,144" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+          </g>
+          {/* Heavy Dino Legs */}
+          <g ref={backLeftLegRef} style={{ transformOrigin: '164px 218px' }}>
+            <rect x="148" y="216" width="32" height="66" rx="8" fill={`url(#${legBackId})`} stroke={m.strokeDark} strokeWidth="2.2" />
+            <polygon points="134,284 184,284 176,272 142,272" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+          </g>
+          <g ref={backRightLegRef} style={{ transformOrigin: '206px 218px' }}>
+            <rect x="190" y="216" width="32" height="66" rx="8" fill={`url(#${legFrontId})`} stroke={m.strokeDark} strokeWidth="2.2" />
+            <polygon points="178,284 228,284 220,272 186,272" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+          </g>
+          {/* Armored T-Rex Torso + Gold Ribcage Plates */}
+          <path d="M 116 146 L 236 164 L 222 224 L 138 224 Z" fill={`url(#${bodyId})`} stroke={m.strokeDark} strokeWidth="2.6" strokeLinejoin="round" />
+          <polygon points="154,162 204,170 198,208 148,202" fill="#f59e0b" stroke="#0f172a" strokeWidth="2" />
+          {/* Tiny Steel Foreclaw Arms */}
+          <g ref={frontLeftLegRef} style={{ transformOrigin: '122px 170px' }}>
+            <path d="M 118 168 L 88 188 L 96 200 L 124 186 Z" fill={`url(#${legFrontId})`} stroke={m.strokeDark} strokeWidth="2" />
+          </g>
+          <g ref={frontRightLegRef} style={{ transformOrigin: '138px 180px' }}>
+            <path d="M 134 178 L 106 202 L 116 212 L 142 194 Z" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+          </g>
+          {/* Mechanical T-Rex Head & Serrated Metal Jaws */}
+          <g ref={headRef} style={{ transformOrigin: '146px 130px' }}>
+            <g ref={maneRef} style={{ transformOrigin: '150px 76px' }}>
+              <polygon points="152,66 176,34 196,68" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+              <polygon points="184,74 208,46 222,82" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+            </g>
+            {/* Upper Armored Snout */}
+            <polygon points="72,88 162,64 196,92 182,126 74,116" fill={`url(#${faceId})`} stroke={m.strokeDark} strokeWidth="2.5" strokeLinejoin="round" />
+            {/* Steel Teeth */}
+            <polygon points="82,116 90,128 98,116 108,128 116,116 126,128 134,116" fill="#f8fafc" stroke="#334155" strokeWidth="1.2" />
+            <g ref={eyesRef} style={{ transformOrigin: '144px 86px' }}>
+              <polygon points="130,82 158,76 154,94 128,94" fill={m.eyeIris} stroke="#ffffff" strokeWidth="1.5" />
+            </g>
+            {/* Lower Chomp Jaw */}
+            <g ref={jawRef} style={{ transformOrigin: '158px 128px' }}>
+              <polygon points="84,126 168,124 160,148 90,142" fill={`url(#${creamId})`} stroke={m.strokeDark} strokeWidth="2.2" strokeLinejoin="round" />
+            </g>
+          </g>
+        </g>
+      ) : (m.archetype === 'god' || m.archetype === 'hero' || m.archetype === 'mecha' || m.archetype === 'cartoon') ? (
         <g ref={bodyRef} style={{ transformOrigin: '180px 185px' }}>
-          {/* Flowing Cape / Jet Wings (animated via tailRef) */}
+          {/* Flowing Cape / Cartoon Tail / Sacred Aura (animated via tailRef) */}
           <g ref={tailRef} style={{ transformOrigin: '180px 144px' }}>
             {m.archetype === 'mecha' ? (
               <>
-                <polygon points="150,150 56,92 84,186 150,178" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2.5" strokeLinejoin="round" />
-                <polygon points="210,150 304,92 276,186 210,178" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2.5" strokeLinejoin="round" />
+                <polygon points="150,150 64,104 92,186 150,178" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2.5" strokeLinejoin="round" />
+                <polygon points="210,150 296,104 268,186 210,178" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2.5" strokeLinejoin="round" />
               </>
-            ) : (
-              <path d="M 136 142 L 88 264 Q 180 248 272 264 L 224 142 Z" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2.4" strokeLinejoin="round" opacity="0.92" />
+            ) : animal === 'cartoon-pika' ? (
+              <polygon points="214,200 264,174 248,154 294,110 268,108 228,156 244,172 204,188" fill="#facc15" stroke="#92400e" strokeWidth="2.4" strokeLinejoin="round" />
+            ) : m.archetype === 'cartoon' ? null : (
+              <path d="M 134 142 L 84 266 Q 180 248 276 266 L 226 142 Z" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2.4" strokeLinejoin="round" opacity="0.92" />
             )}
           </g>
 
@@ -302,84 +433,302 @@ export function AnimalSvgBody({
             <ellipse cx="208" cy="284" rx="18" ry="9" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
           </g>
 
-          {/* Heroic / Armored Torso + Chest Core */}
+          {/* Heroic / Armored Torso + Distinct Chest Emblem */}
           <path
             d={m.archetype === 'mecha'
-              ? 'M 122 140 L 238 140 L 222 224 L 138 224 Z'
+              ? 'M 116 140 L 244 140 L 224 224 L 136 224 Z'
+              : animal === 'hero-gamma'
+              ? 'M 106 134 C 146 122, 214 122, 254 134 L 228 228 Q 180 236 132 228 Z'
               : 'M 126 142 C 154 134, 206 134, 234 142 L 218 224 Q 180 232 142 224 Z'}
             fill={`url(#${bodyId})`}
             stroke={m.strokeDark}
             strokeWidth="2.6"
             strokeLinejoin="round"
           />
-          {/* Glowing Reactor / Chakra / Emblem Core */}
-          <circle cx="180" cy="176" r="16" fill={`url(#${creamId})`} stroke={m.strokeDark} strokeWidth="2" />
-          <circle cx="180" cy="176" r="9" fill={m.eyeIris} />
-          <circle cx="180" cy="176" r="4" fill="#ffffff" />
 
-          {/* Articulated Arms / Power Gauntlets */}
+          {/* Distinct Sculpted Chest Emblem by Character */}
+          {animal === 'hero-iron' ? (
+            <>
+              <polygon points="154,154 206,154 180,198" fill="#0f172a" stroke="#facc15" strokeWidth="3" />
+              <polygon points="164,162 196,162 180,190" fill="#38bdf8" stroke="#ffffff" strokeWidth="1.5" />
+            </>
+          ) : animal === 'hero-spider' ? (
+            <>
+              <path d="M 150 154 L 210 154 M 156 172 L 204 172 M 162 190 L 198 190" stroke="#0f172a" strokeWidth="1.8" opacity="0.4" />
+              <ellipse cx="180" cy="178" rx="10" ry="14" fill="#0f172a" stroke="#f8fafc" strokeWidth="1.8" />
+              <path d="M 162 166 L 172 174 M 198 166 L 188 174 M 158 182 L 170 180 M 202 182 L 190 180" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" />
+            </>
+          ) : animal === 'hero-panther' ? (
+            <path d="M 142 146 Q 180 174 218 146" fill="none" stroke="#e2e8f0" strokeWidth="5" strokeDasharray="6 6" />
+          ) : animal === 'hero-gamma' ? (
+            <path d="M 136 206 H 224 L 218 226 H 142 Z" fill="#7e22ce" stroke="#4c1d95" strokeWidth="2" />
+          ) : animal === 'hero-shield' ? (
+            <polygon points="180,156 186,170 201,170 189,179 194,193 180,184 166,193 171,179 159,170 174,170" fill="#f8fafc" stroke="#1e3a8a" strokeWidth="2" />
+          ) : animal === 'hero-mystic' ? (
+            <>
+              <path d="M 122 144 Q 112 114 146 130 M 238 144 Q 248 114 214 130" fill="#be123c" stroke="#fbbf24" strokeWidth="2.5" />
+              <ellipse cx="180" cy="166" rx="15" ry="10" fill="#facc15" stroke="#92400e" strokeWidth="2" />
+              <circle cx="180" cy="166" r="5" fill="#10b981" />
+            </>
+          ) : animal === 'mecha-prime' ? (
+            <>
+              <rect x="138" y="148" width="36" height="26" rx="3" fill="#38bdf8" stroke="#e2e8f0" strokeWidth="2.2" />
+              <rect x="186" y="148" width="36" height="26" rx="3" fill="#38bdf8" stroke="#e2e8f0" strokeWidth="2.2" />
+              <polygon points="180,182 194,194 180,210 166,194" fill="#fbbf24" stroke="#ffffff" strokeWidth="2" />
+            </>
+          ) : animal === 'mecha-bee' ? (
+            <>
+              <rect x="150" y="142" width="12" height="78" fill="#0f172a" />
+              <rect x="198" y="142" width="12" height="78" fill="#0f172a" />
+              <polygon points="172,158 188,158 180,178" fill="#38bdf8" stroke="#ffffff" strokeWidth="1.5" />
+            </>
+          ) : animal === 'cartoon-ben10' ? (
+            <>
+              <rect x="171" y="142" width="18" height="82" fill="#f8fafc" stroke="#18181b" strokeWidth="1.5" />
+              <circle cx="152" cy="164" r="10" fill="#0f172a" stroke="#4ade80" strokeWidth="2" />
+              <polygon points="146,158 158,158 152,164 158,170 146,170 152,164" fill="#4ade80" />
+            </>
+          ) : animal === 'cartoon-bheem' ? (
+            <path d="M 134 202 H 226 L 220 228 H 140 Z" fill="#f97316" stroke="#fde047" strokeWidth="2.2" />
+          ) : animal === 'cartoon-robo' ? (
+            <>
+              <ellipse cx="180" cy="186" rx="34" ry="30" fill="#f8fafc" stroke="#0284c7" strokeWidth="2" />
+              <path d="M 156 186 A 24 22 0 0 0 204 186 Z" fill="#e2e8f0" stroke="#64748b" strokeWidth="1.8" />
+              <rect x="142" y="140" width="76" height="9" rx="4" fill="#dc2626" />
+              <circle cx="180" cy="154" r="9" fill="#facc15" stroke="#92400e" strokeWidth="2" />
+            </>
+          ) : animal === 'cartoon-pika' ? (
+            <circle cx="180" cy="176" r="14" fill="#fef08a" stroke="#ca8a04" strokeWidth="2" />
+          ) : animal === 'cartoon-motu' ? (
+            <>
+              <rect x="134" y="142" width="24" height="80" rx="6" fill="#facc15" stroke="#b45309" strokeWidth="2" />
+              <rect x="202" y="142" width="24" height="80" rx="6" fill="#facc15" stroke="#b45309" strokeWidth="2" />
+            </>
+          ) : (
+            <>
+              <circle cx="180" cy="176" r="16" fill={`url(#${creamId})`} stroke={m.strokeDark} strokeWidth="2" />
+              <circle cx="180" cy="176" r="9" fill={m.eyeIris} />
+              <circle cx="180" cy="176" r="4" fill="#ffffff" />
+            </>
+          )}
+
+          {/* Articulated Arms + Unique Weapons / Shields / Energy Spheres */}
           <g ref={frontLeftLegRef} style={{ transformOrigin: '126px 150px' }}>
-            <rect x="96" y="146" width="28" height="68" rx="12" fill={`url(#${legFrontId})`} stroke={m.strokeDark} strokeWidth="2.2" />
-            <circle cx="110" cy="216" r="13" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+            <rect x="92" y="146" width={animal === 'hero-gamma' ? '34' : '28'} height="68" rx="12" fill={`url(#${legFrontId})`} stroke={m.strokeDark} strokeWidth="2.2" />
+            <circle cx="108" cy="216" r={animal === 'hero-gamma' ? '18' : '13'} fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+            {animal === 'god-zeus' && (
+              <polygon points="104,132 82,174 98,174 90,214 122,162 104,162" fill="#fde047" stroke="#92400e" strokeWidth="2" />
+            )}
+            {animal === 'god-thor' && (
+              <g>
+                <rect x="82" y="174" width="38" height="24" rx="4" fill="#cbd5e1" stroke="#0f172a" strokeWidth="2.2" />
+                <rect x="97" y="198" width="8" height="26" fill="#92400e" />
+              </g>
+            )}
+            {animal === 'hero-mystic' && (
+              <circle cx="104" cy="214" r="24" fill="none" stroke="#f97316" strokeWidth="3.5" strokeDasharray="6 3" />
+            )}
+            {animal === 'hero-chaos' && (
+              <circle cx="106" cy="214" r="18" fill="#f43f5e" stroke="#fda4af" strokeWidth="2.5" opacity="0.9" />
+            )}
+            {animal === 'god-agni' && (
+              <circle cx="106" cy="214" r="18" fill="#f97316" stroke="#fde047" strokeWidth="2.5" />
+            )}
+            {animal === 'hero-panther' && (
+              <path d="M 96 224 L 90 248 M 108 226 L 106 250 M 118 224 L 122 246" stroke="#c084fc" strokeWidth="3.5" strokeLinecap="round" />
+            )}
+            {animal === 'cartoon-ben10' && (
+              <g>
+                <rect x="92" y="196" width="32" height="16" rx="6" fill="#18181b" stroke="#4ade80" strokeWidth="2" />
+                <circle cx="108" cy="204" r="6" fill="#4ade80" />
+              </g>
+            )}
+            {animal === 'cartoon-bheem' && (
+              <g>
+                <line x1="104" y1="138" x2="104" y2="216" stroke="#facc15" strokeWidth="5" />
+                <circle cx="104" cy="130" r="16" fill="#fbbf24" stroke="#92400e" strokeWidth="2.2" />
+              </g>
+            )}
           </g>
           <g ref={frontRightLegRef} style={{ transformOrigin: '234px 150px' }}>
-            <rect x="236" y="146" width="28" height="68" rx="12" fill={`url(#${legFrontId})`} stroke={m.strokeDark} strokeWidth="2.2" />
-            <circle cx="250" cy="216" r="13" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+            <rect x="238" y="146" width={animal === 'hero-gamma' ? '34' : '28'} height="68" rx="12" fill={`url(#${legFrontId})`} stroke={m.strokeDark} strokeWidth="2.2" />
+            <circle cx="252" cy="216" r={animal === 'hero-gamma' ? '18' : '13'} fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2" />
+            {animal === 'god-poseidon' && (
+              <g>
+                <line x1="258" y1="86" x2="258" y2="252" stroke="#facc15" strokeWidth="5" />
+                <path d="M 244 92 V 114 C 244 122, 272 122, 272 114 V 92" fill="none" stroke="#fde047" strokeWidth="4" />
+              </g>
+            )}
+            {animal === 'hero-shield' && (
+              <g>
+                <circle cx="264" cy="194" r="28" fill="#dc2626" stroke="#f8fafc" strokeWidth="3" />
+                <circle cx="264" cy="194" r="18" fill="#f8fafc" />
+                <circle cx="264" cy="194" r="10" fill="#1d4ed8" />
+              </g>
+            )}
+            {animal === 'cartoon-bheem' && (
+              <g>
+                <circle cx="254" cy="204" r="10" fill="#f59e0b" stroke="#fef08a" strokeWidth="1.5" />
+                <circle cx="268" cy="204" r="10" fill="#fbbf24" stroke="#fef08a" strokeWidth="1.5" />
+                <circle cx="261" cy="192" r="10" fill="#facc15" stroke="#ffffff" strokeWidth="1.5" />
+              </g>
+            )}
+            {animal === 'cartoon-motu' && (
+              <polygon points="262,186 286,218 238,218" fill="#f59e0b" stroke="#fde047" strokeWidth="2" />
+            )}
+            {animal === 'god-bajrang' && (
+              <g>
+                <line x1="256" y1="126" x2="256" y2="226" stroke="#facc15" strokeWidth="5" />
+                <circle cx="256" cy="116" r="18" fill="#fbbf24" stroke="#92400e" strokeWidth="2.5" />
+              </g>
+            )}
+            {(animal === 'hero-chaos' || animal === 'god-agni') && (
+              <circle cx="254" cy="214" r="18" fill={animal === 'hero-chaos' ? '#f43f5e' : '#f97316'} stroke="#fde047" strokeWidth="2.5" />
+            )}
+            {animal === 'hero-mystic' && (
+              <circle cx="254" cy="214" r="24" fill="none" stroke="#f97316" strokeWidth="3.5" strokeDasharray="6 3" />
+            )}
           </g>
 
-          {/* Head, Divine Halo / Cyber Helmet / Superhero Cowl & Animated Mouth/Visor */}
+          {/* Distinct Head, Beard / Helmet / Cowl / Jackal Snout per Character */}
           <g ref={headRef} style={{ transformOrigin: '180px 104px' }}>
             <g ref={maneRef} style={{ transformOrigin: '180px 88px' }}>
               {m.archetype === 'god' && (
                 <>
-                  <circle cx="180" cy="88" r="56" fill="none" stroke="#fde047" strokeWidth="5" strokeDasharray="10 6" opacity="0.88" />
-                  <path d="M 148 56 L 156 22 L 172 44 L 180 16 L 188 44 L 204 22 L 212 56 Z" fill="#facc15" stroke="#92400e" strokeWidth="2" />
+                  <circle cx="180" cy="88" r="56" fill="none" stroke={animal === 'god-agni' ? '#f97316' : '#fde047'} strokeWidth="5" strokeDasharray={animal === 'god-agni' ? '14 4' : '10 6'} opacity="0.9" />
+                  {animal === 'god-anubis' ? (
+                    <>
+                      <polygon points="146,74 134,12 166,54" fill="#1e293b" stroke="#fbbf24" strokeWidth="2.5" />
+                      <polygon points="214,74 226,12 194,54" fill="#1e293b" stroke="#fbbf24" strokeWidth="2.5" />
+                      <path d="M 134 78 L 122 142 L 154 128 M 226 78 L 238 142 L 206 128" fill="#1d4ed8" stroke="#fbbf24" strokeWidth="2.5" />
+                    </>
+                  ) : animal === 'god-ra' ? (
+                    <g>
+                      <circle cx="180" cy="34" r="22" fill="#facc15" stroke="#b45309" strokeWidth="2.5" />
+                      <path d="M 150 48 Q 180 62 210 48" fill="none" stroke="#facc15" strokeWidth="5" />
+                    </g>
+                  ) : animal === 'god-thor' ? (
+                    <>
+                      <polygon points="142,66 108,22 146,48" fill="#f8fafc" stroke="#1e293b" strokeWidth="2.2" />
+                      <polygon points="218,66 252,22 214,48" fill="#f8fafc" stroke="#1e293b" strokeWidth="2.2" />
+                    </>
+                  ) : animal === 'god-agni' ? (
+                    <path d="M 132 70 Q 144 12 164 38 Q 180 2 196 38 Q 216 12 228 70 Z" fill="#f97316" stroke="#fde047" strokeWidth="2.2" />
+                  ) : (
+                    <path d="M 148 56 L 156 22 L 172 44 L 180 16 L 188 44 L 204 22 L 212 56 Z" fill="#facc15" stroke="#92400e" strokeWidth="2" />
+                  )}
                 </>
               )}
               {m.archetype === 'mecha' && (
                 <>
-                  <polygon points="136,78 122,28 156,56" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2.2" />
-                  <polygon points="224,78 238,28 204,56" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2.2" />
-                  <rect x="168" y="32" width="24" height="24" rx="4" fill="#fde047" stroke={m.strokeDark} strokeWidth="2" />
+                  <polygon points="136,78 118,22 156,56" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2.2" />
+                  <polygon points="224,78 242,22 204,56" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2.2" />
+                  <rect x="168" y="30" width="24" height="24" rx="4" fill="#fde047" stroke={m.strokeDark} strokeWidth="2" />
                 </>
               )}
+              {m.archetype === 'cartoon' && (
+                animal === 'cartoon-pika' ? (
+                  <>
+                    <path d="M 142 74 L 116 14 L 160 54 Z" fill="#facc15" stroke="#92400e" strokeWidth="2" />
+                    <polygon points="124,33 116,14 136,28" fill="#18181b" />
+                    <path d="M 218 74 L 244 14 L 200 54 Z" fill="#facc15" stroke="#92400e" strokeWidth="2" />
+                    <polygon points="236,33 244,14 224,28" fill="#18181b" />
+                  </>
+                ) : animal === 'cartoon-robo' ? (
+                  <g>
+                    <line x1="180" y1="54" x2="180" y2="30" stroke="#facc15" strokeWidth="5" strokeLinecap="round" />
+                    <ellipse cx="180" cy="28" rx="36" ry="6" fill="#fde047" stroke="#92400e" strokeWidth="2" />
+                  </g>
+                ) : animal === 'cartoon-ben10' ? (
+                  <path d="M 136 78 L 146 38 L 166 56 L 180 30 L 194 56 L 214 38 L 224 78 Z" fill="#5c3317" stroke="#3f210d" strokeWidth="2" />
+                ) : animal === 'cartoon-bheem' || animal === 'cartoon-motu' ? (
+                  <path d="M 136 78 Q 144 40 180 42 Q 216 40 224 78 Z" fill="#171717" stroke="#09090b" strokeWidth="2" />
+                ) : null
+              )}
               {m.archetype === 'hero' && (
-                <path d="M 134 94 C 132 46, 228 46, 226 94 L 218 52 L 180 42 L 142 52 Z" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2.2" />
+                animal === 'hero-panther' ? (
+                  <>
+                    <polygon points="142,68 134,26 164,54" fill="#1e293b" stroke="#c084fc" strokeWidth="2.5" />
+                    <polygon points="218,68 226,26 196,54" fill="#1e293b" stroke="#c084fc" strokeWidth="2.5" />
+                  </>
+                ) : animal === 'hero-chaos' ? (
+                  <path d="M 136 68 L 152 24 L 180 46 L 208 24 L 224 68" fill="#e11d48" stroke="#fda4af" strokeWidth="2.5" />
+                ) : animal === 'hero-cosmic' ? (
+                  <path d="M 164 56 L 180 12 L 196 56 Z" fill="#facc15" stroke="#dc2626" strokeWidth="2" />
+                ) : animal === 'hero-gamma' ? (
+                  <path d="M 136 76 L 146 42 L 166 56 L 180 34 L 194 56 L 214 42 L 224 76 Z" fill="#0f172a" stroke="#1e293b" strokeWidth="2" />
+                ) : (
+                  <path d="M 134 94 C 132 46, 228 46, 226 94 L 218 52 L 180 42 L 142 52 Z" fill={`url(#${maneId})`} stroke={m.strokeDark} strokeWidth="2.2" />
+                )
               )}
             </g>
 
-            {/* Face / Helmet */}
+            {/* Face / Helmet Shape */}
             {m.archetype === 'mecha' ? (
               <polygon points="140,62 220,62 226,112 206,136 154,136 134,112" fill={`url(#${faceId})`} stroke={m.strokeDark} strokeWidth="2.5" strokeLinejoin="round" />
+            ) : animal === 'god-anubis' || animal === 'god-ra' ? (
+              <polygon points="144,58 216,58 224,104 180,142 136,104" fill={`url(#${faceId})`} stroke="#fbbf24" strokeWidth="2.5" strokeLinejoin="round" />
             ) : (
               <rect x="138" y="54" width="84" height="82" rx="34" fill={`url(#${faceId})`} stroke={m.strokeDark} strokeWidth="2.4" />
             )}
 
-            {/* Glowing Eyes / Cyber Optic Visor */}
+            {/* Cartoon Features: Dora Face / Bheem Tilak / Pika Cheeks / Motu Mustache */}
+            {animal === 'cartoon-robo' && (
+              <>
+                <ellipse cx="180" cy="108" rx="34" ry="26" fill="#ffffff" />
+                <circle cx="180" cy="96" r="8" fill="#ef4444" stroke="#991b1b" strokeWidth="1.5" />
+              </>
+            )}
+            {animal === 'cartoon-bheem' && (
+              <ellipse cx="180" cy="74" rx="4" ry="7" fill="#dc2626" stroke="#fde047" strokeWidth="1.2" />
+            )}
+            {animal === 'cartoon-pika' && (
+              <>
+                <circle cx="148" cy="110" r="9" fill="#ef4444" />
+                <circle cx="212" cy="110" r="9" fill="#ef4444" />
+              </>
+            )}
+            {animal === 'cartoon-motu' && (
+              <path d="M 150 112 Q 165 98 180 110 Q 195 98 210 112 Q 195 122 180 114 Q 165 122 150 112 Z" fill="#171717" />
+            )}
+
+            {/* Eyes / Hero Lenses / Cyber Optic Visor */}
             <g ref={eyesRef} style={{ transformOrigin: '180px 92px' }}>
-              {m.archetype === 'mecha' ? (
+              {m.archetype === 'mecha' || animal === 'hero-iron' || animal === 'hero-spider' || animal === 'hero-panther' ? (
                 <>
-                  <polygon points="148,84 176,90 172,102 150,98" fill={m.eyeIris} stroke="#ffffff" strokeWidth="1.5" />
-                  <polygon points="212,84 184,90 188,102 210,98" fill={m.eyeIris} stroke="#ffffff" strokeWidth="1.5" />
+                  <polygon points="148,82 175,92 170,106 146,98" fill={m.eyeIris} stroke="#ffffff" strokeWidth="1.8" />
+                  <polygon points="212,82 185,92 190,106 214,98" fill={m.eyeIris} stroke="#ffffff" strokeWidth="1.8" />
                 </>
               ) : (
                 <>
-                  <ellipse cx="160" cy="92" rx="11" ry="12" fill="#ffffff" stroke={m.strokeDark} strokeWidth="1.5" />
-                  <circle cx="160" cy="93" r="6" fill={m.eyeIris} />
-                  <circle cx="158" cy="89" r="2.2" fill="#ffffff" />
-                  <ellipse cx="200" cy="92" rx="11" ry="12" fill="#ffffff" stroke={m.strokeDark} strokeWidth="1.5" />
-                  <circle cx="200" cy="93" r="6" fill={m.eyeIris} />
-                  <circle cx="198" cy="89" r="2.2" fill="#ffffff" />
+                  <ellipse cx="160" cy="90" rx="10" ry="11" fill="#ffffff" stroke={m.strokeDark} strokeWidth="1.5" />
+                  <circle cx="160" cy="91" r="5.5" fill={m.eyeIris} />
+                  <circle cx="158" cy="87" r="2.2" fill="#ffffff" />
+                  <ellipse cx="200" cy="90" rx="10" ry="11" fill="#ffffff" stroke={m.strokeDark} strokeWidth="1.5" />
+                  <circle cx="200" cy="91" r="5.5" fill={m.eyeIris} />
+                  <circle cx="198" cy="87" r="2.2" fill="#ffffff" />
                 </>
               )}
             </g>
 
+            {/* Noble Divine Beard for Zeus / Poseidon / Thor */}
+            {(animal === 'god-zeus' || animal === 'god-poseidon' || animal === 'god-thor') && (
+              <path
+                d="M 140 106 Q 138 156 180 166 Q 222 156 220 106 Q 202 120 180 120 Q 158 120 140 106 Z"
+                fill={animal === 'god-poseidon' ? '#a5f3fc' : animal === 'god-thor' ? '#f59e0b' : '#f8fafc'}
+                stroke={m.strokeDark}
+                strokeWidth="2"
+              />
+            )}
+
             {/* Animated Battle Call Jaw / Faceplate */}
             <g ref={jawRef} style={{ transformOrigin: '180px 118px' }}>
-              {m.archetype === 'mecha' ? (
+              {m.archetype === 'mecha' || animal === 'hero-iron' || animal === 'hero-panther' ? (
                 <polygon points="158,112 202,112 194,132 166,132" fill={`url(#${creamId})`} stroke={m.strokeDark} strokeWidth="2" />
+              ) : animal === 'god-ra' ? (
+                <polygon points="170,104 190,104 180,130" fill="#fbbf24" stroke="#78350f" strokeWidth="2" />
               ) : (
-                <path d="M 160 116 Q 180 134 200 116 Z" fill="#ffffff" stroke={m.strokeDark} strokeWidth="2" />
+                <path d="M 164 114 Q 180 128 196 114 Z" fill="#ffffff" stroke={m.strokeDark} strokeWidth="2" />
               )}
             </g>
           </g>
@@ -782,21 +1131,5 @@ export function AnimalSvgBody({
       </g>
       )}
     </>
-  );
-}
-
-/**
- * Compact reusable 3D-shaded SVG portrait for lobby card showcase backgrounds.
- */
-export function CharacterPortraitSvg({ animal = 'lion', idPrefix = 'portrait', className = 'w-full h-full' }) {
-  return (
-    <svg viewBox="0 0 360 320" className={className} aria-hidden="true">
-      <AnimalSvgBody
-        animal={animal}
-        idPrefix={idPrefix}
-        detailed={true}
-        refs={{}}
-      />
-    </svg>
   );
 }

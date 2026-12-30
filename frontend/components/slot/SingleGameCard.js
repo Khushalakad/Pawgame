@@ -1,27 +1,80 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Card3D from '@/components/Card3D';
-import CornerRoaringLion from './CornerRoaringLion';
 import CardBackdrop3D from './CardBackdrop3D';
-import { CharacterPortraitSvg } from './AnimalSvgBody';
+import Character3DModel from './Character3DModel';
+import HotFireBadge from './HotFireBadge';
 import { useSlotGame } from '@/context/SlotGameContext';
 import { GAMES_CATALOG } from '@/lib/gamesCatalog';
 
+const CARD_PATTERN_STYLES = {
+  'diag-stripes': {
+    backgroundImage:
+      'repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 2px, transparent 2px, transparent 14px)'
+  },
+  'royal-dots': {
+    backgroundImage: 'radial-gradient(rgba(255,255,255,0.12) 1.2px, transparent 1.2px)',
+    backgroundSize: '14px 14px'
+  },
+  'hex-grid': {
+    backgroundImage:
+      'linear-gradient(30deg, rgba(255,255,255,0.05) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,0.05) 87.5%), linear-gradient(150deg, rgba(255,255,255,0.05) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,0.05) 87.5%)',
+    backgroundSize: '18px 30px'
+  },
+  'circuit-lines': {
+    backgroundImage:
+      'linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)',
+    backgroundSize: '16px 16px'
+  },
+  'sun-rays': {
+    backgroundImage: 'repeating-conic-gradient(from 0deg at 50% 25%, rgba(255,255,255,0.07) 0deg 10deg, transparent 10deg 22deg)'
+  },
+  'card-suits': {
+    backgroundImage:
+      'repeating-linear-gradient(-45deg, rgba(251,191,36,0.07) 0px, rgba(251,191,36,0.07) 1px, transparent 1px, transparent 16px)'
+  }
+};
+
+function getInitialJackpotSeed(tableCode, isMainShowcase) {
+  if (isMainShowcase) return 1760552;
+  const num = Math.max(1, Number(String(tableCode || '').replace(/\D/g, '')) || 1);
+  return 720000 + num * 23417;
+}
+
 /**
- * SingleGameCard Component
- * Distinct animal-themed card featuring:
- * - Live 60fps 3D canvas graphics (rotating 3D rings, spinning crystals, depth particles)
- * - Unobscured 3D animated character hero banner at top of card
- * - Animated 4-legged SVG animal in top-left corner circle
- * - Per-animal color gradient, glow, and essential game details
+ * SingleGameCard Component (Borderless Video-Matched Arcade Poster)
+ * Matches the reference screenshot & video:
+ * - No heavy card box border; character art & emblems float cleanly above rich scenic glow
+ * - Animated burning fire + HOT badge at top-left (ease-in-out flickering flames)
+ * - Floating live JACKPOT pill on featured/jackpot cards
+ * - Bottom-left glossy heart coin icon + stylized 3D metallic title lockup
  */
 export default function SingleGameCard({ game = GAMES_CATALOG[0] }) {
-  const { openGame, freeSpinsQuantity } = useSlotGame();
+  const { openGame } = useSlotGame();
   const [isHovered, setIsHovered] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(game.id === 'pinata-wins');
+
+  const isMainShowcase = game.id === 'pinata-wins';
+  const num = Math.max(1, Number(String(game.tableCode || '').replace(/\D/g, '')) || 1);
+  const showHotBadge = isMainShowcase || num % 2 === 1 || num % 5 === 2;
+  const showNewBadge = !showHotBadge && (game.category === 'Cartoon Stars' || num % 4 === 0);
+  const showJackpotPill = isMainShowcase || num % 3 === 1;
+
+  const [jackpotTick, setJackpotTick] = useState(() => getInitialJackpotSeed(game.tableCode, isMainShowcase));
+
+  useEffect(() => {
+    if (!showJackpotPill) return;
+    const timer = setInterval(() => {
+      setJackpotTick((prev) => prev + (isMainShowcase ? 9 : (num % 6) + 2));
+    }, 1700 + (num % 4) * 320);
+    return () => clearInterval(timer);
+  }, [showJackpotPill, isMainShowcase, num]);
+
   const cardTheme = game.theme?.card || GAMES_CATALOG[0].theme.card;
-  const particles = game.particles || ['✨', '🪙', '⭐'];
+  const backdropMode = game.backdropMode || 'rings';
+  const patternStyle = CARD_PATTERN_STYLES[game.cardPattern] || CARD_PATTERN_STYLES['royal-dots'];
 
   const handleLaunch = (e) => {
     if (e) e.stopPropagation();
@@ -32,128 +85,142 @@ export default function SingleGameCard({ game = GAMES_CATALOG[0] }) {
     <div
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className="relative w-full max-w-[300px] sm:w-[300px] pt-4 pl-3 select-none"
+      className="relative w-full pt-3.5 pl-2 pb-1 select-none"
     >
       <Card3D
-        maxTilt={8}
+        maxTilt={7}
         overflowHidden={false}
         customStyle={{
-          background: cardTheme.bgCss,
-          borderColor: cardTheme.borderHex,
-          boxShadow: isHovered ? cardTheme.hoverGlowCss : cardTheme.glowCss
+          boxShadow: isHovered
+            ? cardTheme.hoverGlowCss || '0 14px 32px rgba(251, 191, 36, 0.45)'
+            : '0 10px 22px rgba(0, 0, 0, 0.55)'
         }}
-        className={`group relative h-full rounded-[24px] border-2 ${cardTheme.shell} p-4 sm:p-5 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer`}
+        className="group relative aspect-[3/4] w-full rounded-2xl border-0 bg-transparent hover:-translate-y-1.5 transition-all duration-300 cursor-pointer"
       >
-        {/* Small Articulated Animated Animal at Top-Left Corner */}
-        <CornerRoaringLion
-          animal={game.animal}
-          roarLabel={game.soundLabel}
-          cardTheme={cardTheme}
-          isHovered={isHovered}
-        />
+        {/* Clipped Background Artwork & Ambient Fire Glow (No heavy outer border!) */}
+        <div
+          onClick={handleLaunch}
+          style={{ background: cardTheme.bgCss }}
+          className="relative h-full w-full rounded-2xl overflow-hidden shadow-inner"
+        >
+          {/* Subtle Ambient Geometric Pattern */}
+          <div className="pointer-events-none absolute inset-0 opacity-85" style={patternStyle} />
 
-        {/* Full-Card 3D Canvas Graphics & Animated Ambient Layer */}
-        <div className="pointer-events-none absolute inset-0 rounded-[22px] overflow-hidden">
-          {/* Top-half 3D character art blending smoothly into deep card theme */}
+          {/* Warm Radial Backlight Behind Hero Subject */}
+          <div
+            className="pointer-events-none absolute inset-0 opacity-75 group-hover:opacity-100 transition-opacity duration-300"
+            style={{
+              background: `radial-gradient(circle at 50% 42%, ${cardTheme.borderHex || 'rgba(251,191,36,0.45)'} 0%, transparent 68%)`
+            }}
+          />
+
+          {/* Hero Character Artwork (Photo Render or Live 3D Sculpted Rig) */}
           {game.bgImage ? (
             <img
               src={game.bgImage}
               alt={`${game.animalName} 3D character`}
-              className="absolute inset-x-0 top-0 w-full h-56 object-cover object-center opacity-85 group-hover:opacity-100 animate-card-backdrop-float transition-opacity duration-500"
+              className="absolute inset-0 h-full w-full object-cover object-top scale-[1.03] group-hover:scale-110 transition-transform duration-500 ease-in-out"
             />
           ) : (
-            <div className="absolute inset-x-0 top-1 h-48 flex items-center justify-center opacity-90 group-hover:opacity-100 group-hover:scale-105 animate-card-backdrop-float transition-all duration-500">
-              <div className="w-40 h-40">
-                <CharacterPortraitSvg
-                  animal={game.animal}
-                  idPrefix={`card-${game.id}`}
-                  className="w-full h-full drop-shadow-[0_12px_22px_rgba(0,0,0,0.85)]"
-                />
+            <div className="absolute inset-x-0 top-0 bottom-7 flex items-center justify-center">
+              <div className="w-[96%] h-[96%] drop-shadow-[0_12px_22px_rgba(0,0,0,0.95)] group-hover:scale-110 transition-transform duration-500 ease-in-out">
+                <Character3DModel animal={game.animal} isHovered={isHovered} className="w-full h-full" />
               </div>
             </div>
           )}
 
-          {/* Theme Vignette keeping top 3D showcase clear & lower text legible */}
+          {/* Live 3D Ring & Sparkle Backdrop */}
+          <CardBackdrop3D animal={game.animal} backdropMode={backdropMode} isHovered={isHovered} />
+
+          {/* Ambient Animated Bottom Fire / Ember Glow for Hot Cards */}
+          {showHotBadge && (
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-16 opacity-60 animate-fire-inner"
+              style={{
+                background: 'radial-gradient(ellipse at 50% 100%, rgba(249,115,22,0.55) 0%, rgba(239,68,68,0.18) 45%, transparent 78%)'
+              }}
+            />
+          )}
+
+          {/* Smooth Dark Foreground Vignette for Crisp 3D Title Pop */}
           <div
-            className="absolute inset-0"
-            style={{ background: cardTheme.backdropOverlayCss }}
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0) 42%, rgba(4,12,9,0.72) 76%, rgba(2,8,6,0.95) 100%)'
+            }}
           />
 
-          {/* Live 60fps 3D Rotating Portal Rings, Crystals & Depth Particles */}
-          <CardBackdrop3D animal={game.animal} isHovered={isHovered} />
-
-          {/* Floating Species-Specific Animated Badges */}
-          {[0, 1, 2, 3, 4].map((idx) => (
-            <span
-              key={idx}
-              className="absolute text-sm sm:text-base animate-card-particle drop-shadow"
+          {/* Stylized 3D Metallic Title Typography (matches reference card posters) */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center text-center px-1.5 pb-2 sm:px-2 sm:pb-2.5">
+            <h2
+              className="font-serif font-black uppercase tracking-tight leading-[1.04] text-sm sm:text-base md:text-[17px] lg:text-lg line-clamp-2"
               style={{
-                left: `${12 + ((idx * 19) % 74)}%`,
-                top: `${10 + ((idx * 17) % 52)}%`,
-                animationDelay: `${idx * 650}ms`,
-                animationDuration: `${3000 + (idx % 3) * 700}ms`
+                background: isMainShowcase
+                  ? 'linear-gradient(180deg, #fef9c3 0%, #fbbf24 52%, #ea580c 100%)'
+                  : `linear-gradient(180deg, #ffffff 0%, ${cardTheme.accentTextHex || '#fde68a'} 65%, #f59e0b 100%)`,
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                filter: 'drop-shadow(0 2px 0 rgba(0,0,0,0.98)) drop-shadow(0 4px 8px rgba(0,0,0,0.9))'
               }}
             >
-              {particles[idx % particles.length]}
+              {game.displayName}
+            </h2>
+            <span className="mt-0.5 text-[11px] sm:text-xs lg:text-[13px] font-mono font-bold text-amber-200/95 tracking-wide truncate max-w-[92%]">
+              {game.icon}{' '}
+              {game.engineType === 'card-table'
+                ? 'Card Table'
+                : game.gameType === 'Card-Based'
+                ? 'Card Spin'
+                : game.category}
             </span>
-          ))}
+          </div>
 
-          {/* Subtle Shimmer Sweep */}
-          <div className={`absolute -inset-full bg-gradient-to-r from-transparent ${cardTheme.shimmer} to-transparent rotate-12 translate-x-[-60%] group-hover:translate-x-[60%] transition-transform duration-1000`} />
+          {/* Subtle Diagonal Shimmer Sweep */}
+          <div className="pointer-events-none absolute -inset-full bg-gradient-to-r from-transparent via-white/15 to-transparent rotate-12 translate-x-[-60%] group-hover:translate-x-[60%] transition-transform duration-700" />
         </div>
 
-        <div onClick={handleLaunch} className="relative z-10 flex flex-col items-center text-center h-full">
-          {/* Dedicated 3D Character Window Spacer (leaves 3D art + 3D rings unobscured) */}
-          <div className="w-full h-28 flex items-end justify-end pb-1">
-            <span
-              className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black uppercase tracking-widest border backdrop-blur-md shadow-md"
-              style={{
-                backgroundColor: 'rgba(0,0,0,0.6)',
-                borderColor: cardTheme.borderHex,
-                color: cardTheme.accentTextHex
-              }}
-            >
-              {game.icon} {game.animalName}
-            </span>
-          </div>
+        {/* FLOATING TOP-LEFT: Animated Burning Fire + HOT Tag or NEW Tag (legible on phones & laptops!) */}
+        {showHotBadge && <HotFireBadge className="absolute -top-3.5 -left-2 sm:-top-4 sm:-left-2.5 z-30" />}
 
-          <h2 className={`text-lg font-serif font-black tracking-tight ${cardTheme.titleText} uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]`}>
-            {game.displayName}
-          </h2>
+        {showNewBadge && (
+          <span className="pointer-events-none absolute -top-2.5 -left-1 z-30 inline-flex items-center rounded-full bg-gradient-to-r from-emerald-400 to-lime-300 px-2.5 py-0.5 sm:px-3 text-xs sm:text-sm lg:text-[15px] font-black uppercase tracking-wider text-slate-950 shadow-[0_3px_10px_rgba(74,222,128,0.85)] animate-hot-tag">
+            NEW
+          </span>
+        )}
 
-          {/* Concise Game Information */}
-          <p className="text-xs text-slate-100/95 font-sans mt-1 leading-relaxed min-h-[36px] drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
-            {game.description}
-          </p>
-
-          {/* Essential Info Summary */}
-          <div className={`w-full my-3.5 rounded-xl border ${cardTheme.infoBox} backdrop-blur-md p-3 font-mono text-xs space-y-1.5 shadow-inner`}>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-200/85">Bet Limit</span>
-              <span className="font-bold text-white">
-                {(game.minBet || 10).toLocaleString()} &ndash; {(game.maxBet || 5000).toLocaleString()}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-200/85">Free Spins</span>
-              <span className={`font-bold ${cardTheme.titleText}`}>{freeSpinsQuantity} Bonus Spins</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-200/85">Max Multiplier</span>
-              <span className="font-bold text-emerald-300">Up to {game.maxMultiplier || '100×'}</span>
-            </div>
-          </div>
-
-          {/* Play Button */}
-          <button
+        {/* FLOATING TOP-RIGHT: Live JACKPOT Emerald-Gold Plaque */}
+        {showJackpotPill && (
+          <div
             onClick={handleLaunch}
-            style={{ background: cardTheme.btnBgCss, borderColor: cardTheme.borderHex }}
-            className={`mt-auto group/btn w-full py-2.5 px-4 rounded-xl border-2 ${cardTheme.playBtn} font-sans font-black text-xs sm:text-sm uppercase tracking-wider hover:brightness-110 active:scale-95 transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 shadow-lg`}
+            className="absolute -top-2.5 right-0.5 z-30 flex flex-col items-center rounded-lg bg-gradient-to-b from-[#0b4f3a] to-[#042319] px-2 py-0.5 shadow-[0_4px_12px_rgba(0,0,0,0.85)]"
           >
-            <span>PLAY NOW</span>
-            <span className="group-hover/btn:translate-x-1 transition-transform">&rarr;</span>
-          </button>
-        </div>
+            <span className="text-[10px] sm:text-[11px] lg:text-xs font-black uppercase tracking-wider text-amber-300 leading-none">
+              JACKPOT
+            </span>
+            <span
+              suppressHydrationWarning
+              className="text-[11px] sm:text-[13px] lg:text-sm font-mono font-black text-yellow-200 leading-tight"
+            >
+              {jackpotTick.toLocaleString('en-IN')}
+            </span>
+          </div>
+        )}
+
+        {/* FLOATING BOTTOM-LEFT: Glossy Gold Love/Heart Favorite Coin */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsFavorite((prev) => !prev);
+          }}
+          aria-label={`Favorite ${game.displayName}`}
+          className="absolute -bottom-1.5 -left-1.5 z-30 flex h-6 w-6 sm:h-7 sm:w-7 lg:h-8 lg:w-8 items-center justify-center rounded-full bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-600 shadow-[0_3px_10px_rgba(0,0,0,0.9)] hover:scale-110 active:scale-95 transition cursor-pointer"
+        >
+          <span className={`text-xs sm:text-sm lg:text-base leading-none ${isFavorite ? 'scale-105' : 'opacity-75 grayscale'}`}>
+            ❤️
+          </span>
+        </button>
       </Card3D>
     </div>
   );

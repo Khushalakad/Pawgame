@@ -1,5 +1,6 @@
 'use client';
 
+/* eslint-disable @next/next/no-img-element */
 import React, { useState } from 'react';
 import { useSlotGame } from '@/context/SlotGameContext';
 import { formatCoins } from '@/lib/slotMath';
@@ -11,6 +12,9 @@ export default function WalletModal() {
     balance,
     ledger,
     processClientPayment,
+    submitQrDepositRequest,
+    depositQr,
+    depositRequests,
     requestWithdrawal,
     turnover,
     withdrawals,
@@ -20,6 +24,8 @@ export default function WalletModal() {
   const [tab, setTab] = useState('deposit'); // 'deposit' | 'withdraw' | 'ledger'
   const [depositAmount, setDepositAmount] = useState(5000);
   const [paymentMethod, setPaymentMethod] = useState('upi'); // 'upi' | 'card' | 'netbanking' | 'crypto'
+  const [utrRef, setUtrRef] = useState('');
+  const [zoomQr, setZoomQr] = useState(false);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState(5000);
   const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
@@ -33,8 +39,29 @@ export default function WalletModal() {
   const remainingToSpin = Math.max(0, initialDeposit - totalSpun);
   const progressPct = initialDeposit > 0 ? Math.min(100, Math.round((totalSpun / initialDeposit) * 100)) : 100;
 
-  // Process client payment and award points (Requirement 11)
-  const handleClientPayment = () => {
+  // Submit QR payment for manual Admin verification & credit, or process instant non-QR method
+  const handleClientPayment = async () => {
+    if (paymentMethod === 'upi') {
+      setIsProcessingPayment(true);
+      setStatusMsg({ type: 'info', text: 'Submitting QR deposit verification request to Admin...' });
+      const res = await submitQrDepositRequest({
+        amount: Number(depositAmount),
+        paymentMethod: 'QR_UPI',
+        transactionRef: utrRef.trim()
+      });
+      setIsProcessingPayment(false);
+      if (res.success) {
+        setUtrRef('');
+        setStatusMsg({
+          type: 'success',
+          text: res.msg
+        });
+      } else {
+        setStatusMsg({ type: 'error', text: res.msg || 'Could not submit QR deposit request.' });
+      }
+      return;
+    }
+
     setIsProcessingPayment(true);
     setStatusMsg({ type: 'info', text: 'Processing transaction with secure payment gateway...' });
 
@@ -224,25 +251,85 @@ export default function WalletModal() {
 
             {/* QR Code Payment Integration (Spec Section 4.1) */}
             {paymentMethod === 'upi' && (
-              <div className="p-3.5 rounded-2xl border border-cyan-400/40 bg-slate-950/85 flex flex-col sm:flex-row items-center gap-4">
-                <div className="w-24 h-24 shrink-0 rounded-xl bg-white p-1.5 shadow-md flex items-center justify-center">
-                  <svg viewBox="0 0 100 100" className="w-full h-full" aria-label="UPI Scan and Pay QR Code">
-                    <rect x="0" y="0" width="100" height="100" fill="#ffffff" />
-                    <rect x="6" y="6" width="26" height="26" fill="none" stroke="#0f172a" strokeWidth="5" />
-                    <rect x="13" y="13" width="12" height="12" fill="#0f172a" />
-                    <rect x="68" y="6" width="26" height="26" fill="none" stroke="#0f172a" strokeWidth="5" />
-                    <rect x="75" y="13" width="12" height="12" fill="#0f172a" />
-                    <rect x="6" y="68" width="26" height="26" fill="none" stroke="#0f172a" strokeWidth="5" />
-                    <rect x="13" y="75" width="12" height="12" fill="#0f172a" />
-                    <path d="M40 8h8v8h-8zM52 12h8v12h-8zM40 24h8v8h-8zM10 42h12v8H10zM30 40h16v8H30zM54 38h10v14H54zM72 42h18v8H72zM40 56h12v10H40zM60 58h12v8H60zM78 60h14v12H78zM42 74h14v8H42zM62 72h10v20H62zM78 78h14v14H78z" fill="#0f172a" />
-                  </svg>
-                </div>
-                <div className="text-center sm:text-left font-mono text-xs space-y-1">
-                  <div className="text-cyan-300 font-bold uppercase">Instant QR Scan &amp; Pay</div>
-                  <div className="text-slate-300">UPI ID: <strong className="text-white">365slots@upi</strong></div>
-                  <div className="text-[11px] text-slate-400">
-                    Scan with any UPI app for {formatCoins(depositAmount)} points, then submit below to verify &amp; credit.
+              <div className="space-y-3">
+                <div className="p-3.5 rounded-2xl border border-cyan-400/40 bg-slate-950/85 flex flex-col sm:flex-row items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => depositQr?.imageDataUrl && setZoomQr((v) => !v)}
+                    title={depositQr?.imageDataUrl ? 'Tap to enlarge QR code' : 'UPI QR Code'}
+                    className={`${
+                      zoomQr ? 'w-52 h-52' : 'w-28 h-28'
+                    } shrink-0 rounded-xl bg-white p-1.5 shadow-md flex items-center justify-center overflow-hidden transition-all cursor-pointer`}
+                  >
+                    {depositQr?.imageDataUrl ? (
+                      <img
+                        src={depositQr.imageDataUrl}
+                        alt="Admin Payment QR Code"
+                        className="w-full h-full object-contain rounded-lg"
+                      />
+                    ) : (
+                      <svg viewBox="0 0 100 100" className="w-full h-full" aria-label="UPI Scan and Pay QR Code">
+                        <rect x="0" y="0" width="100" height="100" fill="#ffffff" />
+                        <rect x="6" y="6" width="26" height="26" fill="none" stroke="#0f172a" strokeWidth="5" />
+                        <rect x="13" y="13" width="12" height="12" fill="#0f172a" />
+                        <rect x="68" y="6" width="26" height="26" fill="none" stroke="#0f172a" strokeWidth="5" />
+                        <rect x="75" y="13" width="12" height="12" fill="#0f172a" />
+                        <rect x="6" y="68" width="26" height="26" fill="none" stroke="#0f172a" strokeWidth="5" />
+                        <rect x="13" y="75" width="12" height="12" fill="#0f172a" />
+                        <path d="M40 8h8v8h-8zM52 12h8v12h-8zM40 24h8v8h-8zM10 42h12v8H10zM30 40h16v8H30zM54 38h10v14H54zM72 42h18v8H72zM40 56h12v10H40zM60 58h12v8H60zM78 60h14v12H78zM42 74h14v8H42zM62 72h10v20H62zM78 78h14v14H78z" fill="#0f172a" />
+                      </svg>
+                    )}
+                  </button>
+                  <div className="text-center sm:text-left font-mono text-xs space-y-1.5 flex-1">
+                    <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
+                      <span className="text-cyan-300 font-bold uppercase">Scan QR &amp; Pay</span>
+                      {depositQr?.imageDataUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setZoomQr((v) => !v)}
+                          className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 text-[10px] cursor-pointer"
+                        >
+                          {zoomQr ? 'Shrink QR' : 'Zoom QR'}
+                        </button>
+                      )}
+                    </div>
+                    {depositQr?.upiId && (
+                      <div className="text-slate-300 flex items-center justify-center sm:justify-start gap-2 flex-wrap">
+                        <span>
+                          UPI ID: <strong className="text-white">{depositQr.upiId}</strong>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                              navigator.clipboard.writeText(depositQr.upiId);
+                              setStatusMsg({ type: 'info', text: `Copied UPI ID: ${depositQr.upiId}` });
+                            }
+                          }}
+                          className="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-amber-300 text-[10px] cursor-pointer"
+                        >
+                          Copy
+                        </button>
+                      </div>
+                    )}
+                    <div className="text-[11px] text-slate-400 leading-relaxed">
+                      {depositQr?.note ||
+                        `Scan this QR and pay ${formatCoins(depositAmount)}, then submit below. Admin will verify and manually credit your points.`}
+                    </div>
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase text-slate-300 mb-1">
+                    UTR / UPI Transaction Reference ID (After Paying on QR)
+                  </label>
+                  <input
+                    type="text"
+                    value={utrRef}
+                    onChange={(e) => setUtrRef(e.target.value)}
+                    placeholder="e.g. 432198765432 or payment note (optional)"
+                    className="w-full rounded-xl border border-white/10 bg-slate-900 py-2 px-3 text-xs text-white font-mono focus:border-cyan-400 focus:outline-none"
+                  />
                 </div>
               </div>
             )}
@@ -250,12 +337,18 @@ export default function WalletModal() {
             {/* Checkout Confirmation Card */}
             <div className="p-3.5 rounded-2xl border border-white/10 bg-slate-900/80 text-xs font-mono">
               <div className="flex justify-between py-1 text-slate-400">
-                <span>Points to Credit:</span>
+                <span>Points Requested:</span>
                 <span className="text-white font-bold">+{formatCoins(depositAmount)} Coins</span>
               </div>
               <div className="flex justify-between py-1 text-slate-400">
                 <span>Payment Method:</span>
                 <span className="text-cyan-300 uppercase font-bold">{paymentMethod}</span>
+              </div>
+              <div className="flex justify-between py-1 text-slate-400">
+                <span>Credit Mode:</span>
+                <span className={paymentMethod === 'upi' ? 'text-amber-300 font-bold' : 'text-emerald-300 font-bold'}>
+                  {paymentMethod === 'upi' ? 'Manual Admin Verification' : 'Instant Gateway'}
+                </span>
               </div>
               <div className="flex justify-between py-1 border-t border-white/10 pt-2 font-bold text-slate-200">
                 <span>Turnover Requirement:</span>
@@ -268,8 +361,62 @@ export default function WalletModal() {
               disabled={isProcessingPayment || depositAmount <= 0}
               className="w-full rounded-xl bg-gradient-to-r from-cyan-500 via-emerald-500 to-fuchsia-600 py-3 font-bold text-slate-950 uppercase tracking-wider shadow-lg active:scale-95 transition text-xs cursor-pointer disabled:opacity-50"
             >
-              {isProcessingPayment ? 'Processing Payment Gateway...' : `Complete Payment & Receive ${formatCoins(depositAmount)} Points`}
+              {isProcessingPayment
+                ? 'Submitting...'
+                : paymentMethod === 'upi'
+                ? `I Have Paid ${formatCoins(depositAmount)} • Request Admin Credit`
+                : `Complete Payment & Receive ${formatCoins(depositAmount)} Points`}
             </button>
+
+            {/* Recent QR Deposit Requests Tracker */}
+            {Array.isArray(depositRequests) && depositRequests.length > 0 && (
+              <div className="pt-3 border-t border-white/10">
+                <h4 className="text-xs font-mono font-bold text-slate-300 uppercase mb-2 flex items-center justify-between">
+                  <span>Recent QR Deposit Requests</span>
+                  <span className="text-[10px] text-amber-300">Admin Manual Credit</span>
+                </h4>
+                <div className="space-y-2 max-h-40 overflow-y-auto">
+                  {depositRequests.slice(0, 10).map((req) => (
+                    <div
+                      key={req.id || req.requestId}
+                      className="p-2.5 rounded-xl border border-white/10 bg-slate-900/70 flex items-center justify-between gap-2 text-xs font-mono"
+                    >
+                      <div>
+                        <div className="text-white font-bold">
+                          🪙 {formatCoins(req.status === 'CREDITED' && req.creditedAmount > 0 ? req.creditedAmount : req.amount)} Points
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          Ref: {req.transactionRef || req.requestId} &bull; {req.requestedAt}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                            req.status === 'CREDITED'
+                              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                              : req.status === 'REJECTED'
+                              ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                              : 'bg-amber-500/20 text-amber-300 border-amber-500/40 animate-pulse'
+                          }`}
+                        >
+                          <span>{req.status === 'CREDITED' ? '✅' : req.status === 'REJECTED' ? '❌' : '⏳'}</span>
+                          <span>
+                            {req.status === 'PENDING_ADMIN_CREDIT'
+                              ? 'Pending Admin Credit'
+                              : req.status === 'CREDITED'
+                              ? 'Credited'
+                              : 'Rejected'}
+                          </span>
+                        </span>
+                        {req.adminNote && (
+                          <span className="text-[9px] text-slate-400 block mt-0.5">{req.adminNote}</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -440,7 +587,7 @@ export default function WalletModal() {
                   <tr key={entry.id} className="hover:bg-white/[0.03]">
                     <td className="py-2 px-3">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        entry.type === 'WIN_CREDIT' || entry.type === 'DEPOSIT'
+                        entry.type === 'WIN_CREDIT' || entry.type === 'DEPOSIT' || entry.type === 'ADMIN_CREDIT'
                           ? 'bg-emerald-500/20 text-emerald-300'
                           : 'bg-rose-500/20 text-rose-300'
                       }`}>
@@ -448,7 +595,7 @@ export default function WalletModal() {
                       </span>
                     </td>
                     <td className={`py-2 px-3 font-bold ${
-                      entry.type === 'WIN_CREDIT' || entry.type === 'DEPOSIT' ? 'text-emerald-400' : 'text-rose-400'
+                      entry.type === 'WIN_CREDIT' || entry.type === 'DEPOSIT' || entry.type === 'ADMIN_CREDIT' ? 'text-emerald-400' : 'text-rose-400'
                     }`}>
                       {entry.type === 'BET_DEBIT' || entry.type === 'WITHDRAW' ? '−' : '+'}{formatCoins(entry.amount)}
                     </td>

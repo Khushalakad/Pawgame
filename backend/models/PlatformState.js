@@ -30,6 +30,32 @@ const platformStateSchema = new mongoose.Schema(
       day: { type: String, default: null },
       effectiveRtp: { type: Number, default: null }
     },
+    noWinDates: {
+      type: [String],
+      default: []
+    },
+    depositQr: {
+      imageDataUrl: { type: String, default: '' },
+      upiId: { type: String, default: '365slots@upi' },
+      note: {
+        type: String,
+        default: 'Scan QR & pay via any UPI app, then submit payment reference for manual Admin credit.'
+      },
+      updatedAt: { type: String, default: null }
+    },
+    otpGateway: {
+      activeProvider: { type: String, default: 'auto' },
+      textbeeApiKey: { type: String, default: '' },
+      textbeeDeviceId: { type: String, default: '' },
+      httpsmsApiKey: { type: String, default: '' },
+      httpsmsFrom: { type: String, default: '' },
+      ntfyTopic: { type: String, default: '' },
+      telegramBotToken: { type: String, default: '' },
+      telegramChatId: { type: String, default: '' },
+      fast2smsApiKey: { type: String, default: '' },
+      textbeltKey: { type: String, default: '' },
+      updatedAt: { type: String, default: null }
+    },
     adminMetrics: {
       totalBets: { type: Number, default: 100 },
       totalWins: { type: Number, default: 15000 },

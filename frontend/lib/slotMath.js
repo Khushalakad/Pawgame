@@ -58,7 +58,7 @@ export const TOTAL_COMBINATIONS = 32 * 32 * 32; // 32,768
 })();
 
 // Allowed bet sizes
-export const ALLOWED_BETS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+export const ALLOWED_BETS = [1, 2, 3, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100];
 
 // Paytable definitions by certified game version
 export const GAME_VERSIONS = {
@@ -422,6 +422,25 @@ export function getTodayDayName() {
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const todayIndex = new Date().getDay();
   return days[todayIndex];
+}
+
+export function getTodayDateString(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function normalizeDateList(dates) {
+  if (!Array.isArray(dates)) return [];
+  const valid = new Set();
+  for (const raw of dates) {
+    const str = String(raw || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+      valid.add(str);
+    }
+  }
+  return Array.from(valid).sort();
 }
 
 export function getDefaultDailyFeasibility(dayName = getTodayDayName()) {
