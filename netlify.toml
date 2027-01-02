@@ -1,0 +1,5 @@
+# The Next.js app lives in /frontend. Setting `base` here overrides the
+# Base directory configured in the Netlify UI.
+[build]
+  base = "frontend"
+  command = "npm ci && npm run build"
